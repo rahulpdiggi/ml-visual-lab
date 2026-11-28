@@ -95,7 +95,7 @@ export class LossLandscapeRenderer {
         if (e.shiftKey) {
           this._pickSurfaceVertex(pos.x, pos.y);
         } else {
-          this.targetAzimuth += dx * 0.0085;
+          this.targetAzimuth -= dx * 0.0085;
           this.targetElevation = Math.max(0.16, Math.min(1.32, this.targetElevation + dy * 0.0075));
           this.azimuth = this.targetAzimuth;
           this.elevation = this.targetElevation;

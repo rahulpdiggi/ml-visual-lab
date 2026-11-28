@@ -585,7 +585,7 @@ export class NNDataCurveRenderer {
               if (!this.isDragging || !this.lastState) return;
               const pos = getPos(e);
               if (this.lastState.viewMode === 'surface3d') {
-                this.azimuth += (pos.x - this.lastPos.x) * 0.009;
+                this.azimuth -= (pos.x - this.lastPos.x) * 0.009;
                 this.elevation = clamp(this.elevation + (pos.y - this.lastPos.y) * 0.008, 0.2, 1.3);
               } else {
                 scrub1D(pos.x);
@@ -635,7 +635,7 @@ export class NNDataCurveRenderer {
             }
 
             const toX = (pv) => pad.l + ((pv - pMin) / (pMax - pMin)) * pw;
-            const toY = (ssr) => pad.t + ph - (Math.min(maxSSR, Math.max(0, ssr)) / maxSSR) * ph;
+            const toY = (ssr) => pad.t + ph - (ssr / maxSSR) * ph;
 
             // Axes
             ctx.strokeStyle = 'rgba(203, 213, 225, 0.38)';
@@ -675,10 +675,10 @@ export class NNDataCurveRenderer {
             ctx.fillText((maxSSR * 0.5).toFixed(1), pad.l - 7, toY(maxSSR * 0.5) + 3);
             ctx.fillText(maxSSR.toFixed(1), pad.l - 7, toY(maxSSR) + 3);
 
-            // Clip curve & tangent
+            // Clip curve & tangent cleanly at plot bounds
             ctx.save();
             ctx.beginPath();
-            ctx.rect(pad.l, pad.t - 6, pw, ph + 8);
+            ctx.rect(pad.l, pad.t - 4, pw, ph + 4);
             ctx.clip();
 
             // Pink SSR Loss Curve (matching textbook pages 258-268!)
