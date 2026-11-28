@@ -270,6 +270,10 @@ body {
   color: #e0f2fe;
 }
 
+.chip-toggle.hidden {
+  display: none;
+}
+
 .canvas-viewport {
   position: relative;
   flex: 1;
@@ -779,6 +783,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
    ========================================================================= */
 .module-switcher {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   padding: 4px;
@@ -822,6 +827,20 @@ input[type="range"]::-webkit-slider-thumb:hover {
   border-color: rgba(52, 211, 153, 0.58);
   color: #ffffff;
   box-shadow: 0 0 16px rgba(16, 185, 129, 0.22);
+}
+
+.module-tab-btn.active-eval {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.24), rgba(168, 85, 247, 0.24));
+  border-color: rgba(244, 114, 182, 0.58);
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(244, 63, 94, 0.22);
+}
+
+.module-tab-btn.active-reg {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.26), rgba(16, 185, 129, 0.24));
+  border-color: rgba(167, 139, 250, 0.62);
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(139, 92, 246, 0.24);
 }
 
 .tab-view-hidden {
@@ -1086,3 +1105,420 @@ html[data-theme="light"] .convergence-badge.converged {
   border-color: rgba(5, 150, 105, 0.45);
   color: #047857;
 }
+
+html[data-theme="light"] .module-tab-btn.active-eval {
+  background: #ffffff;
+  border-color: rgba(225, 29, 72, 0.45);
+  color: #0f172a;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .module-tab-btn.active-reg {
+  background: #ffffff;
+  border-color: rgba(124, 58, 237, 0.48);
+  color: #0f172a;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+/* =========================================================================
+   TAB 3: MODEL EVALUATION — INTERACTIVE CONFUSION MATRIX & SPOTLIGHTS
+   ========================================================================= */
+.eval-matrix-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 248px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.eval-matrix-host {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 12px 10px;
+  overflow: hidden;
+}
+
+.cm-wrapper {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+}
+
+.cm-grid-2x2 {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(112px, 0.85fr) 1fr 1fr;
+  grid-template-rows: 22px 24px 1fr 1fr;
+  gap: 5px;
+  align-items: stretch;
+}
+
+.cm-grid-3x3 {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(104px, 0.82fr) 1fr 1fr 1fr;
+  grid-template-rows: 20px 22px 1fr 1fr 1fr;
+  gap: 4px;
+  align-items: stretch;
+}
+
+.cm-corner {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cm-warn-pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fde047;
+  white-space: nowrap;
+}
+
+.cm-top-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--accent-cyan);
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 6px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.cm-col-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 0 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cm-row-hdr {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 3px 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  line-height: 1.2;
+  min-height: 0;
+}
+
+.cm-side-tag {
+  font-size: 9px;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.cm-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  min-height: 0;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  user-select: none;
+}
+
+.cm-cell:hover {
+  border-color: var(--border-highlight);
+}
+
+.cm-tp {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(37, 99, 235, 0.14));
+  border-color: rgba(56, 189, 248, 0.38);
+}
+
+.cm-tn {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.16), rgba(225, 29, 72, 0.12));
+  border-color: rgba(251, 113, 133, 0.38);
+}
+
+.cm-fp,
+.cm-fn {
+  background: rgba(30, 41, 59, 0.42);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.cm-cell-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.cm-cell-lbl {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 2px;
+  text-align: center;
+}
+
+.cm-step-btns {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: flex;
+  gap: 3px;
+}
+
+.cm-step-btns button {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.8);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.cm-step-btns button:hover {
+  background: rgba(56, 189, 248, 0.28);
+  border-color: rgba(56, 189, 248, 0.65);
+}
+
+.cm-spot-num {
+  border: 2px solid #fbbf24 !important;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.32);
+}
+
+.cm-spot-den {
+  border: 2px dashed #38bdf8 !important;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+}
+
+.cm-spot-dim {
+  opacity: 0.26;
+  filter: grayscale(0.35);
+}
+
+.cm-formula-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 10px;
+  height: 28px;
+  min-height: 28px;
+  max-height: 28px;
+  border-radius: 7px;
+  background: rgba(3, 5, 11, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--text-secondary);
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.cm-formula-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.cm-formula-res {
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+.cm-compare-wrap {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.cm-mini-card {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cm-mini-card:hover {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.16);
+}
+
+.cm-mini-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.cm-mini-grid {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 4px;
+  align-items: center;
+  font-size: 11px;
+}
+
+.cm-mini-hdr {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 2px 4px;
+}
+
+.cm-mini-val {
+  text-align: center;
+  padding: 6px 4px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+}
+
+.cm-mini-val small {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  margin-left: 2px;
+}
+
+.cm-mini-stats {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  text-align: center;
+  padding-top: 3px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+html[data-theme="light"] .cm-warn-pill {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(217, 119, 6, 0.45);
+  color: #b45309;
+}
+
+html[data-theme="light"] .cm-top-banner {
+  background: rgba(2, 132, 199, 0.08);
+  border-color: rgba(2, 132, 199, 0.25);
+  color: #0369a1;
+}
+
+html[data-theme="light"] .cm-col-hdr,
+html[data-theme="light"] .cm-row-hdr {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.11);
+  color: #334155;
+}
+
+html[data-theme="light"] .cm-tp {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(37, 99, 235, 0.11));
+  border-color: rgba(37, 99, 235, 0.35);
+}
+
+html[data-theme="light"] .cm-tn {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.14), rgba(225, 29, 72, 0.09));
+  border-color: rgba(225, 29, 72, 0.32);
+}
+
+html[data-theme="light"] .cm-fp,
+html[data-theme="light"] .cm-fn {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme="light"] .cm-step-btns button {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.2);
+  color: #0f172a;
+}
+
+html[data-theme="light"] .cm-step-btns button:hover {
+  background: #e0f2fe;
+  border-color: #0284c7;
+}
+
+html[data-theme="light"] .cm-spot-num {
+  border: 2px solid #d97706 !important;
+  box-shadow: 0 0 14px rgba(217, 119, 6, 0.24);
+}
+
+html[data-theme="light"] .cm-spot-den {
+  border: 2px dashed #0284c7 !important;
+  box-shadow: 0 0 10px rgba(2, 132, 199, 0.18);
+}
+
+html[data-theme="light"] .cm-formula-strip {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #334155;
+}
+
+html[data-theme="light"] .cm-formula-res {
+  color: #b45309;
+}
+
+html[data-theme="light"] .cm-mini-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.13);
+}
+

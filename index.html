@@ -5,14 +5,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="jUiFmwjMk6IxfpYOcQg9wRa2bfusdd6WQveR9VxEgnI" />
-  <title>ML Visual Lab · Interactive Linear Regression &amp; Neural Networks</title>
+  <title>ML Visual Lab · Linear Regression, Neural Networks, Model Evaluation &amp; Regularization</title>
   <meta name="description"
-    content="Learn Linear Regression, Gradient Descent, Neural Networks, Activation Functions, and Backpropagation visually through smooth interactive 2D and 3D step-by-step simulations." />
+    content="Learn Linear Regression, Gradient Descent, Neural Networks, Backpropagation, Confusion Matrices, ROC/AUC, and Ridge &amp; Lasso Regularization visually through interactive step-by-step simulations." />
   <meta name="keywords"
-    content="linear regression visualizer, gradient descent interactive, neural network visualization, backpropagation step by step, machine learning interactive tutorial, MSE 3D loss surface" />
-  <meta property="og:title" content="ML Visual Lab · Interactive Linear Regression &amp; Neural Networks" />
+    content="linear regression visualizer, gradient descent interactive, neural network visualization, confusion matrix ROC AUC, ridge vs lasso regularization interactive, overfitting bias variance" />
+  <meta property="og:title" content="ML Visual Lab · Linear Regression, Neural Networks, Evaluation &amp; Regularization" />
   <meta property="og:description"
-    content="Understand slope, intercept, squared error, 3D loss surfaces, gradient descent, neural network activations, and backpropagation step by step." />
+    content="Interactive visual simulations for Linear Regression, Neural Networks, Confusion Matrices, ROC/AUC, and Preventing Overfitting with Ridge &amp; Lasso Regularization." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://ml-visual-lab.rahulpdiggi.workers.dev/" />
   <link rel="canonical" href="https://ml-visual-lab.rahulpdiggi.workers.dev/" />
@@ -20,7 +20,7 @@
   {
     "@context": "https://schema.org",
     "@type": ["WebApplication", "LearningResource"],
-    "name": "ML Visual Lab — Interactive Linear Regression & Neural Networks",
+    "name": "ML Visual Lab — Linear Regression, Neural Networks & Model Evaluation",
     "url": "https://ml-visual-lab.rahulpdiggi.workers.dev/",
     "applicationCategory": "EducationalApplication",
     "operatingSystem": "Any",
@@ -31,9 +31,12 @@
       "Mean Squared Error (MSE) and Residual Squares",
       "3D Loss Surface and Gradient Descent",
       "Neural Networks and Activation Functions (SoftPlus, ReLU, Sigmoid)",
-      "Chain Rule and Step-by-Step Backpropagation"
+      "Chain Rule and Step-by-Step Backpropagation",
+      "Confusion Matrices, Sensitivity, Specificity, Precision, and Recall",
+      "Classification Thresholds, ROC Curves, AUC, and Precision-Recall Graphs",
+      "Preventing Overfitting with Ridge (L2), Lasso (L1), and Elastic Net Regularization"
     ],
-    "description": "Interactive 2D and 3D visual simulations to learn Linear Regression, Gradient Descent, Neural Networks, and Backpropagation step by step.",
+    "description": "Interactive 2D and 3D visual simulations to learn Linear Regression, Gradient Descent, Neural Networks, Backpropagation, Confusion Matrices, ROC, AUC, and Precision-Recall step by step.",
     "isAccessibleForFree": true
   }
   </script>
@@ -51,6 +54,12 @@
           </button>
           <button id="tabNeuralBtn" class="module-tab-btn" role="tab" aria-selected="false">
             <span>🧠 Neural Networks</span>
+          </button>
+          <button id="tabEvalBtn" class="module-tab-btn" role="tab" aria-selected="false">
+            <span>🎯 Model Evaluation</span>
+          </button>
+          <button id="tabRegBtn" class="module-tab-btn" role="tab" aria-selected="false">
+            <span>🛡️ Regularization</span>
           </button>
         </div>
       </div>
@@ -89,6 +98,36 @@
           <button id="nnBtnToggleLoss" class="chip-toggle on" title="Show or hide SSR Loss Curve &amp; 3D Surface">
             SSR Loss Curve
           </button>
+          <button type="button" class="btn-theme-toggle js-theme-toggle" title="Switch between Dark and Light mode">
+            ☀️ Light
+          </button>
+        </div>
+      </div>
+
+      <!-- Model Evaluation Header Controls -->
+      <div id="evalHeaderGroup" class="header-tab-group tab-view-hidden">
+        <nav id="evalChapterPills" class="chapter-pills" aria-label="Model Evaluation Chapters"></nav>
+        <div class="nav-controls-right">
+          <select id="evalScenarioSelect" class="select-control" title="Choose Evaluation Dataset &amp; Scenario">
+            <option value="heart_nb">Scenario: Heart Disease (Confusion Matrix)</option>
+            <option value="troll2_balanced">Scenario: Troll 2 Logistic (Balanced · ROC &amp; AUC)</option>
+            <option value="troll2_imbalanced">Scenario: Rare Loves (Imbalanced TN=200 · PR)</option>
+          </select>
+          <button type="button" class="btn-theme-toggle js-theme-toggle" title="Switch between Dark and Light mode">
+            ☀️ Light
+          </button>
+        </div>
+      </div>
+
+      <!-- Regularization Header Controls -->
+      <div id="regHeaderGroup" class="header-tab-group tab-view-hidden">
+        <nav id="regChapterPills" class="chapter-pills" aria-label="Regularization Chapters"></nav>
+        <div class="nav-controls-right">
+          <select id="regPenaltySelect" class="select-control" title="Choose Regularization Penalty Type">
+            <option value="ridge">Penalty: Ridge (L2 · slope²)</option>
+            <option value="lasso">Penalty: Lasso (L1 · |slope|)</option>
+            <option value="elastic">Penalty: Elastic Net (L1 + L2)</option>
+          </select>
           <button type="button" class="btn-theme-toggle js-theme-toggle" title="Switch between Dark and Light mode">
             ☀️ Light
           </button>
@@ -426,6 +465,286 @@
           </div>
           <div class="sparkline-wrap">
             <canvas id="nnSparklineCanvas"></canvas>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ===================================================================
+         TAB 3: ASSESSING MODEL PERFORMANCE (CONFUSION MATRIX, ROC, AUC & PR)
+         =================================================================== -->
+    <div id="evalMainView" class="tab-panel-stack tab-view-hidden">
+      <main class="stage-grid">
+        <!-- Left Stack: (1) Cross-Validation Split / Logistic Threshold S-Curve + (2) Interactive Confusion Matrix -->
+        <div class="nn-left-stack">
+          <section class="canvas-card" style="flex: 1.05;">
+            <div class="canvas-topbar">
+              <div class="equation-readout">
+                <span id="evalTopSummary">TPR/Recall = <span class="val-m">83%</span> | Spec = <span class="val-b">83%</span> | Prec = <span class="val-r2">87%</span></span>
+              </div>
+              <div class="layer-toggles">
+                <button id="evalBtnViewSplit" class="chip-toggle on" title="Show 2-Block Cross-Validation Train/Test Split">2-Block Split</button>
+                <button id="evalBtnViewThresh" class="chip-toggle" title="Show Logistic Regression S-Curve &amp; Draggable Threshold">Threshold S-Curve</button>
+              </div>
+            </div>
+            <div class="nn-plot-viewport" style="min-height: 225px;">
+              <canvas id="evalProbCanvas"></canvas>
+            </div>
+          </section>
+
+          <section class="canvas-card" style="flex: 1.05;">
+            <div class="canvas-topbar">
+              <span id="evalMatrixTitle" style="font-size: 12px; font-weight: 600; color: var(--text-primary);">
+                Confusion Matrix
+              </span>
+              <div class="layer-toggles">
+                <button id="evalBtnEditCells" class="chip-toggle" title="Enable + / − buttons inside matrix cells to test custom counts">Edit +/−</button>
+                <button id="evalBtnFlipAxes" class="chip-toggle" title="Flip Rows &amp; Columns (Rows=Predicted vs. Rows=Actual)">Flip Axes</button>
+                <button id="evalBtnCompare" class="chip-toggle" title="Compare Naive Bayes vs. Logistic Regression side by side">Compare 2</button>
+                <button id="evalBtnToggle3x3" class="chip-toggle" title="Show 3×3 Multi-Class Movie Confusion Matrix">3×3 Movie</button>
+              </div>
+            </div>
+            <div class="eval-matrix-viewport">
+              <div id="evalMatrixHost" class="eval-matrix-host"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Stack: 8-Chapter Guided Storyboard + Live ROC / AUC / Precision-Recall Graph -->
+        <aside class="right-column">
+          <section class="story-card" aria-live="polite">
+            <div class="story-header-row">
+              <span id="evalStoryKicker" class="story-kicker">EVAL CHAPTER 01 · TESTING ON UNSEEN DATA</span>
+              <div class="chapter-step-btns">
+                <button id="evalBtnPrevChapter" class="btn-chapter-nav">← Prev</button>
+                <button id="evalBtnNextChapter" class="btn-chapter-nav primary">Next Concept →</button>
+              </div>
+            </div>
+
+            <h2 id="evalStoryTitle" class="story-title">Cross-Validation &amp; The Confusion Matrix</h2>
+            <p id="evalStoryBody" class="story-body"></p>
+            <div id="evalManimCallout" class="manim-callout"></div>
+          </section>
+
+          <section class="landscape-card" aria-label="ROC, AUC, and Precision-Recall Graph">
+            <div class="canvas-topbar">
+              <span style="font-size: 12px; font-weight: 600; color: var(--text-primary);">Evaluation Curve</span>
+              <div class="layer-toggles">
+                <button id="evalViewROC" class="chip-toggle on" title="Receiver Operating Characteristic (TPR vs. FPR)">ROC Curve</button>
+                <button id="evalViewAUC" class="chip-toggle" title="Compare Area Under the Curve (LR 0.90 vs. NB 0.85)">AUC Compare</button>
+                <button id="evalViewShapes" class="chip-toggle" title="Show Geometric Rectangles &amp; Triangles Sum (AUC = 0.850)">📐 Shapes</button>
+                <button id="evalViewPR" class="chip-toggle" title="Precision-Recall Graph for Imbalanced Datasets (No TN!)">Precision-Recall</button>
+              </div>
+            </div>
+            <div class="landscape-viewport">
+              <canvas id="evalCurveCanvas"></canvas>
+            </div>
+          </section>
+        </aside>
+      </main>
+
+      <!-- Model Evaluation Threshold Sweep, Metric Spotlights & Live Gauges Dock -->
+      <footer class="control-dock">
+        <div class="dock-section">
+          <div class="dock-heading">
+            <span>Threshold Sweep &amp; ROC Stepper</span>
+            <span id="evalStepBadge" class="convergence-badge">Thresh 0.50</span>
+          </div>
+
+          <div class="gd-button-row">
+            <button id="evalBtnNextThresh" class="btn-step-hero"
+              style="background: linear-gradient(135deg, #ec4899, #8b5cf6); border-color: rgba(244,114,182,0.7); box-shadow: 0 0 20px rgba(236,72,153,0.28); color: #ffffff;"
+              title="Step to next canonical threshold &amp; plot ROC point (Shortcut: S)">
+              <span>⚡ Next Threshold</span>
+            </button>
+            <button id="evalBtnAutoSweep" class="btn-secondary" style="padding: 9px 10px; white-space: nowrap;">▶ Sweep</button>
+            <button id="evalBtnThresh50" class="chip-toggle" style="white-space: nowrap;" title="Standard 0.50 Cutoff">0.50</button>
+            <button id="evalBtnThreshStrict" class="chip-toggle" style="white-space: nowrap;" title="Zero False Positives">0 FP</button>
+            <button id="evalBtnThreshCatchAll" class="chip-toggle" style="white-space: nowrap;" title="Catch 100% of Positives">100% TPR</button>
+          </div>
+
+          <div id="evalInspectorLine" class="step-Inspector-line">
+            <span>Click <strong>Next Threshold</strong> or drag the S-curve cutoff bar to build the ROC curve!</span>
+          </div>
+        </div>
+
+        <div class="dock-section">
+          <div class="dock-heading">
+            <span>Formula Spotlights &amp; Cutoff Slider</span>
+            <div class="lr-presets-row">
+              <button id="evalSpotSens" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;" title="Highlight Sensitivity = Recall = TPR = TP / (TP + FN)">Sens / Recall</button>
+              <button id="evalSpotSpec" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;" title="Highlight Specificity = TN / (TN + FP)">Specificity</button>
+              <button id="evalSpotPrec" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;" title="Highlight Precision = TP / (TP + FP)">Precision</button>
+              <button id="evalSpotFPR" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;" title="Highlight False Positive Rate = FP / (FP + TN) = 1 − Specificity">FPR</button>
+            </div>
+          </div>
+
+          <div class="sliders-grid">
+            <div class="slider-row">
+              <label for="evalSliderThreshold" class="slider-label">
+                <span class="dot-swatch" style="background: #f472b6;"></span>
+                <span>Cutoff T</span>
+              </label>
+              <input id="evalSliderThreshold" type="range" min="0" max="1" step="0.005" value="0.50" />
+              <span id="evalReadoutThreshold" class="slider-readout">T = 0.500</span>
+            </div>
+            <div style="font-size: 11.5px; color: var(--text-muted); display: flex; justify-content: space-between;">
+              <span>Lower T → More Positives &amp; False Alarms</span>
+              <span>Higher T → Fewer Positives &amp; Fewer FP</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dock-section">
+          <div class="dock-heading">
+            <span>Live Metric Gauges</span>
+            <span id="evalAucBadge" class="convergence-badge">AUC = 0.900</span>
+          </div>
+          <div class="sparkline-wrap">
+            <canvas id="evalBarsCanvas"></canvas>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ===================================================================
+         TAB 4: PREVENTING OVERFITTING WITH REGULARIZATION (RIDGE, LASSO & ELASTIC NET)
+         =================================================================== -->
+    <div id="regMainView" class="tab-panel-stack tab-view-hidden">
+      <main class="stage-grid">
+        <!-- Left Stack: (1) Interactive Squiggle / Train-Test Line / Swallow Multi-Slopes / 4-Pt Fan + (2) Score & Equation Breakdown -->
+        <div class="nn-left-stack">
+          <section class="canvas-card" style="flex: 1.12;">
+            <div class="canvas-topbar">
+              <div class="equation-readout">
+                <span id="regTopSummary">Train SSR = <span class="val-b">0.00</span> | New Test SSR = <span class="val-m">3.50</span></span>
+              </div>
+              <div class="layer-toggles">
+                <button type="button" id="regModeSquiggle" class="chip-toggle on" title="Overfitting Squiggle vs. Regularized Curve (pp. 164–165)">Squiggle</button>
+                <button type="button" id="regModeSplit" class="chip-toggle" title="2 Train + 3 Test Points: Black OLS vs. Regularized Line (pp. 166–174)">2-Pt Train/Test</button>
+                <button type="button" id="regModeSwallow" class="chip-toggle" title="Multiple Slopes &amp; Airspeed of a Swallow Elimination (pp. 170–174)">Multi-Slopes</button>
+                <button type="button" id="regModeFan4" class="chip-toggle" title="4-Point Slope Sweep &amp; λ Family (pp. 176–182)">4-Pt Sweep</button>
+                <button type="button" id="regToggleTestPts" class="chip-toggle on" title="Show or hide Blue Testing Data points">Test Data</button>
+              </div>
+            </div>
+            <div class="nn-plot-viewport" style="min-height: 235px;">
+              <canvas id="regFitCanvas"></canvas>
+            </div>
+          </section>
+
+          <section class="canvas-card" style="flex: 0.98;">
+            <div class="canvas-topbar">
+              <span id="regBreakdownTitle" style="font-size: 12px; font-weight: 600; color: var(--text-primary);">
+                Score &amp; Equation Breakdown
+              </span>
+              <div class="layer-toggles">
+                <button type="button" id="regBtnRidge" class="chip-toggle on" title="Ridge / Squared / L2 Penalty: SSR + λ × slope²">Ridge (L2)</button>
+                <button type="button" id="regBtnLasso" class="chip-toggle" title="Lasso / Absolute Value / L1 Penalty: SSR + λ × |slope|">Lasso (L1)</button>
+                <button type="button" id="regBtnElastic" class="chip-toggle" title="Combined Ridge + Lasso (Elastic Net)">Elastic Net</button>
+              </div>
+            </div>
+            <div class="nn-arch-viewport" style="min-height: 215px;">
+              <canvas id="regBreakdownCanvas"></canvas>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Stack: 8-Chapter Guided Storyboard + Live Parabola / V-Kink / Cross-Validation Curve -->
+        <aside class="right-column">
+          <section class="story-card" aria-live="polite">
+            <div class="story-header-row">
+              <span id="regStoryKicker" class="story-kicker">REG CHAPTER 01 · MAIN IDEAS (BIAS vs. VARIANCE)</span>
+              <div class="chapter-step-btns">
+                <button type="button" id="regBtnPrevChapter" class="btn-chapter-nav">← Prev</button>
+                <button type="button" id="regBtnNextChapter" class="btn-chapter-nav primary">Next Concept →</button>
+              </div>
+            </div>
+
+            <h2 id="regStoryTitle" class="story-title">When a Fancy Squiggle Overfits the Training Data!</h2>
+            <p id="regStoryBody" class="story-body"></p>
+            <div id="regManimCallout" class="manim-callout"></div>
+          </section>
+
+          <section class="landscape-card" aria-label="Regularization Objective and Cross-Validation Curves">
+            <div class="canvas-topbar">
+              <span style="font-size: 12px; font-weight: 600; color: var(--text-primary);">Optimization &amp; CV Landscape</span>
+              <div class="layer-toggles">
+                <button type="button" id="regViewObjSlope" class="chip-toggle" title="Plot SSR + Penalty vs. Slope Values (Parabolas &amp; V-Kinks)">Score vs. Slope</button>
+                <button type="button" id="regViewObjDual" class="chip-toggle" title="Overlay Ridge Smooth Parabola vs. Lasso Sharp V-Kink Side by Side">L2 vs. L1 Overlay</button>
+                <button type="button" id="regViewCVLambda" class="chip-toggle on" title="Cross-Validation Train &amp; Test SSR vs. λ">CV vs. λ</button>
+                <button type="button" id="regToggleLam400" class="chip-toggle" title="Overlay Extreme λ = 400 Red Ridge Parabola (p. 182)">λ = 400</button>
+              </div>
+            </div>
+            <div class="landscape-viewport">
+              <canvas id="regCurveCanvas"></canvas>
+            </div>
+          </section>
+        </aside>
+      </main>
+
+      <!-- Regularization Gradient Descent, λ Penalty & Slope Control Dock -->
+      <footer class="control-dock">
+        <div class="dock-section">
+          <div class="dock-heading">
+            <span>Regularized Optimization (GD)</span>
+            <span id="regStepBadge" class="convergence-badge">λ = 0.0</span>
+          </div>
+
+          <div class="gd-button-row">
+            <button type="button" id="regBtnStepGD" class="btn-step-hero"
+              style="background: linear-gradient(135deg, #8b5cf6, #10b981); border-color: rgba(167,139,250,0.7); box-shadow: 0 0 20px rgba(139,92,246,0.28); color: #ffffff;"
+              title="Take 1 step of Regularized Gradient Descent (Shortcut: S)">
+              <span>⚡ Step GD (+1)</span>
+            </button>
+            <button type="button" id="regBtnAutoGD" class="btn-secondary" style="padding: 9px 10px; white-space: nowrap;">▶ Auto GD</button>
+            <button type="button" id="regBtnSnapOLS" class="btn-ghost-sm" style="white-space: nowrap;" title="Jump to Unregularized OLS Fit">OLS (λ=0)</button>
+            <button type="button" id="regBtnSnapOpt" class="btn-ghost-sm highlight" style="white-space: nowrap;" title="Snap to Exact Optimal Regularized Solution">Optimal ★</button>
+          </div>
+
+          <div id="regInspectorLine" class="step-Inspector-line">
+            <span>Scrub <strong>Penalty λ</strong> or click <strong>Step GD (+1)</strong> to shrink slope &amp; prevent overfitting!</span>
+          </div>
+        </div>
+
+        <div class="dock-section">
+          <div class="dock-heading">
+            <span>Penalty Strength λ &amp; Candidate Slope</span>
+            <div class="lr-presets-row">
+              <button type="button" id="regLam0" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">λ = 0</button>
+              <button type="button" id="regLam1" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">λ = 1</button>
+              <button type="button" id="regLam10" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">λ = 10</button>
+              <button type="button" id="regLam40" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">λ = 40</button>
+            </div>
+          </div>
+
+          <div class="sliders-grid">
+            <div class="slider-row">
+              <label for="regSliderLambda" class="slider-label">
+                <span class="dot-swatch" style="background: #f59e0b;"></span>
+                <span>Penalty λ</span>
+              </label>
+              <input id="regSliderLambda" type="range" min="0" max="10" step="0.1" value="0.0" />
+              <span id="regReadoutLambda" class="slider-readout">λ = 0.00</span>
+            </div>
+
+            <div class="slider-row">
+              <label for="regSliderSlope" class="slider-label">
+                <span class="dot-swatch" style="background: #a855f7;"></span>
+                <span>Slope m</span>
+              </label>
+              <input id="regSliderSlope" type="range" min="-0.20" max="1.60" step="0.01" value="1.30" />
+              <span id="regReadoutSlope" class="slider-readout">m = 1.300</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dock-section">
+          <div class="dock-heading">
+            <span>Shrinkage Path (m* vs. λ)</span>
+            <span id="regZeroBadge" class="convergence-badge">m* = 0.440</span>
+          </div>
+          <div class="sparkline-wrap" title="Click or drag along λ to compare Ridge (>0) vs. Lasso (=0)">
+            <canvas id="regShrinkSparkCanvas"></canvas>
           </div>
         </div>
       </footer>

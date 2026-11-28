@@ -5,11 +5,13 @@ import { Scatter2DRenderer } from './scatter2d.js';
 import { LossLandscapeRenderer } from './surface3d.js';
 import { CHAPTERS } from './chapters.js';
 import { NeuralNetworkLabController } from './nn_app.js';
+import { ModelEvalLabController } from './eval_app.js';
+import { RegularizationLabController } from './reg_app.js';
 import { getTheme, toggleTheme, getCanvasPalette } from './theme.js';
 
 class LinearRegressionLabApp {
   constructor() {
-    this.activeModule = 'lr'; // 'lr' | 'nn'
+    this.activeModule = 'lr'; // 'lr' | 'nn' | 'eval' | 'reg'
     // Current dataset & editable points clone
     this.currentDatasetKey = 'exam';
     this.dataset = DATASETS.exam;
@@ -63,8 +65,10 @@ class LinearRegressionLabApp {
     this._buildChapterPills();
     this._bindEvents();
 
-    // Instantiate Neural Network Tab Controller
+    // Instantiate Neural Network, Model Evaluation & Regularization Tab Controllers
     this.nnLab = new NeuralNetworkLabController();
+    this.evalLab = new ModelEvalLabController();
+    this.regLab = new RegularizationLabController();
     this._bindModuleTabSwitcher();
     this._bindThemeToggle();
 
@@ -79,27 +83,47 @@ class LinearRegressionLabApp {
   _bindModuleTabSwitcher() {
     const tabLR = document.getElementById('tabLinearBtn');
     const tabNN = document.getElementById('tabNeuralBtn');
+    const tabEval = document.getElementById('tabEvalBtn');
+    const tabReg = document.getElementById('tabRegBtn');
     const lrHeader = document.getElementById('lrHeaderGroup');
     const nnHeader = document.getElementById('nnHeaderGroup');
+    const evalHeader = document.getElementById('evalHeaderGroup');
+    const regHeader = document.getElementById('regHeaderGroup');
     const lrMain = document.getElementById('lrMainView');
     const nnMain = document.getElementById('nnMainView');
+    const evalMain = document.getElementById('evalMainView');
+    const regMain = document.getElementById('regMainView');
 
     const switchModule = (mod) => {
       this.activeModule = mod;
       const isLR = mod === 'lr';
+      const isNN = mod === 'nn';
+      const isEval = mod === 'eval';
+      const isReg = mod === 'reg';
       if (!isLR) this.stopAutoPlay();
 
       tabLR.classList.toggle('active-lr', isLR);
       tabLR.setAttribute('aria-selected', String(isLR));
-      tabNN.classList.toggle('active-nn', !isLR);
-      tabNN.setAttribute('aria-selected', String(!isLR));
+      tabNN.classList.toggle('active-nn', isNN);
+      tabNN.setAttribute('aria-selected', String(isNN));
+      tabEval.classList.toggle('active-eval', isEval);
+      tabEval.setAttribute('aria-selected', String(isEval));
+      tabReg.classList.toggle('active-reg', isReg);
+      tabReg.setAttribute('aria-selected', String(isReg));
 
       lrHeader.classList.toggle('tab-view-hidden', !isLR);
-      nnHeader.classList.toggle('tab-view-hidden', isLR);
-      lrMain.classList.toggle('tab-view-hidden', !isLR);
-      nnMain.classList.toggle('tab-view-hidden', isLR);
+      nnHeader.classList.toggle('tab-view-hidden', !isNN);
+      evalHeader.classList.toggle('tab-view-hidden', !isEval);
+      regHeader.classList.toggle('tab-view-hidden', !isReg);
 
-      this.nnLab.setActive(!isLR);
+      lrMain.classList.toggle('tab-view-hidden', !isLR);
+      nnMain.classList.toggle('tab-view-hidden', !isNN);
+      evalMain.classList.toggle('tab-view-hidden', !isEval);
+      regMain.classList.toggle('tab-view-hidden', !isReg);
+
+      this.nnLab.setActive(isNN);
+      this.evalLab.setActive(isEval);
+      this.regLab.setActive(isReg);
       if (isLR) {
         requestAnimationFrame(() => {
           this.scatter2D.resize();
@@ -117,10 +141,23 @@ class LinearRegressionLabApp {
       switchModule('nn');
       history.replaceState(null, '', '#neural-networks');
     });
+    tabEval.addEventListener('click', () => {
+      switchModule('eval');
+      history.replaceState(null, '', '#model-evaluation');
+    });
+    tabReg.addEventListener('click', () => {
+      switchModule('reg');
+      history.replaceState(null, '', '#regularization');
+    });
     this.switchModule = switchModule;
 
-    if (window.location.hash === '#neural-networks' || window.location.hash === '#nn') {
+    const hash = window.location.hash;
+    if (hash === '#neural-networks' || hash === '#nn') {
       switchModule('nn');
+    } else if (hash === '#model-evaluation' || hash === '#eval') {
+      switchModule('eval');
+    } else if (hash === '#regularization' || hash === '#reg') {
+      switchModule('reg');
     }
   }
 
@@ -466,6 +503,30 @@ class LinearRegressionLabApp {
           if (this.nnLab.chapterIdx < 7) this.nnLab.goToChapter(this.nnLab.chapterIdx + 1);
         } else if (e.key === '[') {
           if (this.nnLab.chapterIdx > 0) this.nnLab.goToChapter(this.nnLab.chapterIdx - 1);
+        }
+        return;
+      }
+      if (this.activeModule === 'eval') {
+        if (e.key === 's' || e.key === 'S') {
+          e.preventDefault();
+          this.evalLab.stopAutoSweep();
+          this.evalLab.stepNextCanonicalThreshold();
+        } else if (e.key === ']') {
+          if (this.evalLab.chapterIdx < 7) this.evalLab.goToChapter(this.evalLab.chapterIdx + 1);
+        } else if (e.key === '[') {
+          if (this.evalLab.chapterIdx > 0) this.evalLab.goToChapter(this.evalLab.chapterIdx - 1);
+        }
+        return;
+      }
+      if (this.activeModule === 'reg') {
+        if (e.key === 's' || e.key === 'S') {
+          e.preventDefault();
+          this.regLab.stopAutoStep();
+          this.regLab.takeGDStep(1);
+        } else if (e.key === ']') {
+          if (this.regLab.chapterIdx < 7) this.regLab.goToChapter(this.regLab.chapterIdx + 1);
+        } else if (e.key === '[') {
+          if (this.regLab.chapterIdx > 0) this.regLab.goToChapter(this.regLab.chapterIdx - 1);
         }
         return;
       }
@@ -939,6 +1000,18 @@ class LinearRegressionLabApp {
 
     if (this.activeModule === 'nn') {
       this.nnLab.tick(dt, timeSec);
+      requestAnimationFrame((t) => this._tick(t));
+      return;
+    }
+
+    if (this.activeModule === 'eval') {
+      this.evalLab.tick(dt, timeSec);
+      requestAnimationFrame((t) => this._tick(t));
+      return;
+    }
+
+    if (this.activeModule === 'reg') {
+      this.regLab.tick(dt, timeSec);
       requestAnimationFrame((t) => this._tick(t));
       return;
     }
