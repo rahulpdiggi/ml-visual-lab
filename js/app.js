@@ -107,9 +107,19 @@ class LinearRegressionLabApp {
       }
     };
 
-    tabLR.addEventListener('click', () => switchModule('lr'));
-    tabNN.addEventListener('click', () => switchModule('nn'));
+    tabLR.addEventListener('click', () => {
+      switchModule('lr');
+      history.replaceState(null, '', '#linear-regression');
+    });
+    tabNN.addEventListener('click', () => {
+      switchModule('nn');
+      history.replaceState(null, '', '#neural-networks');
+    });
     this.switchModule = switchModule;
+
+    if (window.location.hash === '#neural-networks' || window.location.hash === '#nn') {
+      switchModule('nn');
+    }
   }
 
   _cacheDOM() {

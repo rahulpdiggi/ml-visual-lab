@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://ml-visual-lab.rahulpdiggi.workers.dev/sitemap.xml
