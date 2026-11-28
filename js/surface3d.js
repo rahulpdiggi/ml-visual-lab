@@ -1,6 +1,7 @@
 // Interactive 3D MSE Loss Surface, 2D Topographic Contour Map, and 1D Partial Derivative Slice Renderer
 
 import { computeMSEFast } from './math.js';
+import { getCanvasPalette } from './theme.js';
 
 export class LossLandscapeRenderer {
   constructor(canvas, callbacks = {}) {
@@ -286,14 +287,15 @@ export class LossLandscapeRenderer {
     const jRange = this.meshJRange;
     const N = this.gridN;
 
+    const pal = getCanvasPalette();
+
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
 
-    // Pitch-black Manim space background
-    ctx.fillStyle = '#030407';
+    ctx.fillStyle = pal.canvasBg;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // Subtle deep cobalt ambient glow behind 3D surface
+    // Subtle ambient glow behind 3D surface
     const bg = ctx.createRadialGradient(
       this.width * 0.48,
       this.height * 0.54,
@@ -302,8 +304,8 @@ export class LossLandscapeRenderer {
       this.height * 0.54,
       Math.max(this.width, this.height) * 0.58
     );
-    bg.addColorStop(0, 'rgba(30, 72, 135, 0.16)');
-    bg.addColorStop(1, 'rgba(3, 4, 7, 0)');
+    bg.addColorStop(0, pal.isLight ? 'rgba(59, 130, 246, 0.08)' : 'rgba(30, 72, 135, 0.16)');
+    bg.addColorStop(1, pal.vignetteOuter);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, this.width, this.height);
 
@@ -354,13 +356,19 @@ export class LossLandscapeRenderer {
       const { p00, p10, p11, p01, avgNz, light } = quads[q];
       const hNorm = Math.min(1, avgNz / 1.25);
 
-      // Rich Manim cobalt-teal-indigo gradient based on surface elevation + normal lighting
-      const r = Math.round((16 + 26 * hNorm) * light);
-      const g = Math.round((62 + 68 * (1 - hNorm * 0.35)) * light);
-      const bCol = Math.round((118 + 95 * (1 - hNorm * 0.2)) * light);
-
-      ctx.fillStyle = `rgba(${r}, ${g}, ${bCol}, 0.78)`;
-      ctx.strokeStyle = `rgba(${Math.min(255, r + 52)}, ${Math.min(255, g + 68)}, ${Math.min(255, bCol + 70)}, 0.26)`;
+      if (pal.isLight) {
+        const r = Math.round((70 + 70 * (1 - hNorm)) * (0.7 + 0.3 * light));
+        const g = Math.round((135 + 65 * (1 - hNorm)) * (0.7 + 0.3 * light));
+        const bCol = Math.round((215 + 35 * (1 - hNorm * 0.4)) * (0.75 + 0.25 * light));
+        ctx.fillStyle = `rgba(${r}, ${g}, ${bCol}, 0.52)`;
+        ctx.strokeStyle = 'rgba(37, 99, 235, 0.24)';
+      } else {
+        const r = Math.round((16 + 26 * hNorm) * light);
+        const g = Math.round((62 + 68 * (1 - hNorm * 0.35)) * light);
+        const bCol = Math.round((118 + 95 * (1 - hNorm * 0.2)) * light);
+        ctx.fillStyle = `rgba(${r}, ${g}, ${bCol}, 0.78)`;
+        ctx.strokeStyle = `rgba(${Math.min(255, r + 52)}, ${Math.min(255, g + 68)}, ${Math.min(255, bCol + 70)}, 0.26)`;
+      }
       ctx.lineWidth = 0.75;
 
       ctx.beginPath();
@@ -522,17 +530,17 @@ export class LossLandscapeRenderer {
       }
     }
 
-    // Current White-Blue Glowing Orb (Screenshot 4 upper-left signature orb!)
+    // Current Glowing Orb
     this._drawGlowingOrb(ctx, curProj.sx, curProj.sy, {
-      coreColor: '#ffffff',
-      midColor: 'rgba(147, 197, 253, 0.85)',
+      coreColor: pal.isLight ? '#1e3a8a' : '#ffffff',
+      midColor: pal.isLight ? 'rgba(59, 130, 246, 0.55)' : 'rgba(147, 197, 253, 0.85)',
       outerColor: 'rgba(59, 130, 246, 0)',
       coreRadius: 5.8,
       haloRadius: 23
     });
 
-    // Subtle corner legend & interaction hint matching Screenshot 4 colors
-    this._draw3DLegendOverlay(ctx, m, b, evalStats.mse, ols);
+    // Subtle corner legend & interaction hint
+    this._draw3DLegendOverlay(ctx, m, b, evalStats.mse, ols, pal);
 
     ctx.restore();
   }
@@ -608,382 +616,394 @@ export class LossLandscapeRenderer {
     ctx.restore();
   }
 
-  _draw3DLegendOverlay(ctx, m, b, mse, ols) {
-    ctx.save();
-    const x = 14;
-    let y = this.height - 62;
-    ctx.font = '500 11px "SF Mono", "JetBrains Mono", Menlo, monospace';
-    ctx.textAlign = 'left';
+    _draw3DLegendOverlay(ctx, m, b, mse, ols, pal) {
+      ctx.save();
+      const x = 14;
+      let y = this.height - 62;
+      ctx.font = '500 11px "SF Mono", "JetBrains Mono", Menlo, monospace';
+      ctx.textAlign = 'left';
 
-    // White orb vs Gold orb key
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(x + 5, y, 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
-    ctx.fillText(`Current: m=${m.toFixed(2)}, b=${b.toFixed(1)}, J=${mse.toFixed(1)}`, x + 15, y + 4);
+      ctx.fillStyle = pal.isLight ? '#1e3a8a' : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(x + 5, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = pal.isLight ? '#1e293b' : 'rgba(226, 232, 240, 0.85)';
+      ctx.fillText(`Current: m=${m.toFixed(2)}, b=${b.toFixed(1)}, J=${mse.toFixed(1)}`, x + 15, y + 4);
 
-    y += 20;
-    ctx.fillStyle = '#f5b65b';
-    ctx.beginPath();
-    ctx.arc(x + 5, y, 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(253, 230, 138, 0.88)';
-    ctx.fillText(`Minimum: m*=${ols.m.toFixed(2)}, b*=${ols.b.toFixed(1)}, J*=${ols.mse.toFixed(1)}`, x + 15, y + 4);
+      y += 20;
+      ctx.fillStyle = pal.isLight ? '#d97706' : '#f5b65b';
+      ctx.beginPath();
+      ctx.arc(x + 5, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = pal.isLight ? '#92400e' : 'rgba(253, 230, 138, 0.88)';
+      ctx.fillText(`Minimum: m*=${ols.m.toFixed(2)}, b*=${ols.b.toFixed(1)}, J*=${ols.mse.toFixed(1)}`, x + 15, y + 4);
 
-    y += 19;
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
-    ctx.fillText('Drag to rotate 3D · Click bowl to place (m, b)', x + 2, y + 4);
+      y += 19;
+      ctx.fillStyle = pal.mutedText;
+      ctx.fillText('Drag to rotate 3D · Click bowl to place (m, b)', x + 2, y + 4);
 
-    ctx.restore();
-  }
-
-  // =========================================================================
-  // 2D TOPOGRAPHIC CONTOUR VIEW
-  // =========================================================================
-  _getContourRect() {
-    const pad = { top: 36, right: 28, bottom: 52, left: 60 };
-    return {
-      x: pad.left,
-      y: pad.top,
-      w: Math.max(60, this.width - pad.left - pad.right),
-      h: Math.max(60, this.height - pad.top - pad.bottom)
-    };
-  }
-
-  _pickContourParams(px, py) {
-    if (!this.lastState) return;
-    const span = this._getSurfaceSpan(this.lastState.ols);
-    const rect = this._getContourRect();
-    const u = clamp((px - rect.x) / rect.w, 0, 1);
-    const v = clamp(1 - (py - rect.y) / rect.h, 0, 1);
-    const m = span.mMin + u * (span.mMax - span.mMin);
-    const b = span.bMin + v * (span.bMax - span.bMin);
-    if (this.callbacks.onSelectParams) {
-      this.callbacks.onSelectParams(m, b);
+      ctx.restore();
     }
-  }
 
-  _renderContour2D(state) {
-    const ctx = this.ctx;
-    const { points, m, b, ols, evalStats, stepHistory = [], time = 0 } = state;
-    const { span, minJ } = this._ensureMesh(points, ols);
-    const jRange = this.meshJRange;
-    const rect = this._getContourRect();
+    // =========================================================================
+    // 2D TOPOGRAPHIC CONTOUR VIEW
+    // =========================================================================
+    _getContourRect() {
+      const pad = { top: 36, right: 28, bottom: 52, left: 60 };
+      return {
+        x: pad.left,
+        y: pad.top,
+        w: Math.max(60, this.width - pad.left - pad.right),
+        h: Math.max(60, this.height - pad.top - pad.bottom)
+      };
+    }
 
-    ctx.save();
-    ctx.scale(this.dpr, this.dpr);
+    _pickContourParams(px, py) {
+      if (!this.lastState) return;
+      const span = this._getSurfaceSpan(this.lastState.ols);
+      const rect = this._getContourRect();
+      const u = clamp((px - rect.x) / rect.w, 0, 1);
+      const v = clamp(1 - (py - rect.y) / rect.h, 0, 1);
+      const m = span.mMin + u * (span.mMax - span.mMin);
+      const b = span.bMin + v * (span.bMax - span.bMin);
+      if (this.callbacks.onSelectParams) {
+        this.callbacks.onSelectParams(m, b);
+      }
+    }
 
-    ctx.fillStyle = '#030407';
-    ctx.fillRect(0, 0, this.width, this.height);
+    _renderContour2D(state) {
+      const ctx = this.ctx;
+      const pal = getCanvasPalette();
+      const { points, m, b, ols, evalStats, stepHistory = [], time = 0 } = state;
+      const { span, minJ } = this._ensureMesh(points, ols);
+      const jRange = this.meshJRange;
+      const rect = this._getContourRect();
 
-    // Cache smooth pixel heatmap + iso-contour bands offscreen
-    const cacheSig = `${this.meshCacheKey}:${Math.round(rect.w)}x${Math.round(rect.h)}`;
-    if (cacheSig !== this.contourCacheKey) {
-      const off = document.createElement('canvas');
-      const cw = Math.max(1, Math.round(rect.w));
-      const ch = Math.max(1, Math.round(rect.h));
-      off.width = cw;
-      off.height = ch;
-      const octx = off.getContext('2d');
-      const img = octx.createImageData(cw, ch);
-      const data = img.data;
+      ctx.save();
+      ctx.scale(this.dpr, this.dpr);
 
-      for (let py = 0; py < ch; py++) {
-        const v = 1 - py / ch;
-        const pb = span.bMin + v * (span.bMax - span.bMin);
-        for (let px = 0; px < cw; px++) {
-          const u = px / cw;
-          const pm = span.mMin + u * (span.mMax - span.mMin);
-          const mse = computeMSEFast(points, pm, pb);
-          const norm = Math.sqrt(Math.max(0, mse - minJ) / jRange); // sqrt highlights inner ellipses!
+      ctx.fillStyle = pal.canvasBg;
+      ctx.fillRect(0, 0, this.width, this.height);
 
-          // Subtle topographic contour rings every 0.10 in sqrt-normalized cost
-          const band = (norm * 11) % 1;
-          const isLine = band < 0.065;
+      // Cache smooth pixel heatmap + iso-contour bands offscreen (include theme in cacheSig!)
+      const cacheSig = `${this.meshCacheKey}:${Math.round(rect.w)}x${Math.round(rect.h)}:${pal.isLight ? 'L' : 'D'}`;
+      if (cacheSig !== this.contourCacheKey) {
+        const off = document.createElement('canvas');
+        const cw = Math.max(1, Math.round(rect.w));
+        const ch = Math.max(1, Math.round(rect.h));
+        off.width = cw;
+        off.height = ch;
+        const octx = off.getContext('2d');
+        const img = octx.createImageData(cw, ch);
+        const data = img.data;
 
-          const baseR = Math.round(10 + 30 * Math.min(1, norm));
-          const baseG = Math.round(32 + 65 * (1 - Math.min(1, norm * 0.75)));
-          const baseB = Math.round(74 + 92 * (1 - Math.min(1, norm * 0.65)));
+        for (let py = 0; py < ch; py++) {
+          const v = 1 - py / ch;
+          const pb = span.bMin + v * (span.bMax - span.bMin);
+          for (let px = 0; px < cw; px++) {
+            const u = px / cw;
+            const pm = span.mMin + u * (span.mMax - span.mMin);
+            const mse = computeMSEFast(points, pm, pb);
+            const norm = Math.sqrt(Math.max(0, mse - minJ) / jRange);
 
-          const idx = (py * cw + px) * 4;
-          data[idx] = isLine ? Math.min(255, baseR + 48) : baseR;
-          data[idx + 1] = isLine ? Math.min(255, baseG + 65) : baseG;
-          data[idx + 2] = isLine ? Math.min(255, baseB + 75) : baseB;
-          data[idx + 3] = 240;
+            const band = (norm * 11) % 1;
+            const isLine = band < 0.065;
+            const idx = (py * cw + px) * 4;
+
+            if (pal.isLight) {
+              const cNorm = Math.min(1, norm);
+              const baseR = Math.round(238 - 52 * cNorm);
+              const baseG = Math.round(244 - 38 * cNorm);
+              const baseB = Math.round(255 - 12 * cNorm);
+              data[idx] = isLine ? Math.max(0, baseR - 45) : baseR;
+              data[idx + 1] = isLine ? Math.max(0, baseG - 35) : baseG;
+              data[idx + 2] = isLine ? Math.max(0, baseB - 15) : baseB;
+              data[idx + 3] = 255;
+            } else {
+              const baseR = Math.round(10 + 30 * Math.min(1, norm));
+              const baseG = Math.round(32 + 65 * (1 - Math.min(1, norm * 0.75)));
+              const baseB = Math.round(74 + 92 * (1 - Math.min(1, norm * 0.65)));
+              data[idx] = isLine ? Math.min(255, baseR + 48) : baseR;
+              data[idx + 1] = isLine ? Math.min(255, baseG + 65) : baseG;
+              data[idx + 2] = isLine ? Math.min(255, baseB + 75) : baseB;
+              data[idx + 3] = 240;
+            }
+          }
+        }
+        octx.putImageData(img, 0, 0);
+        this.contourOffscreen = off;
+        this.contourCacheKey = cacheSig;
+      }
+
+      if (this.contourOffscreen) {
+        ctx.drawImage(this.contourOffscreen, rect.x, rect.y, rect.w, rect.h);
+      }
+
+      // Border & axes
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+
+      const toX = (pm) => rect.x + ((pm - span.mMin) / (span.mMax - span.mMin)) * rect.w;
+      const toY = (pb) => rect.y + rect.h - ((pb - span.bMin) / (span.bMax - span.bMin)) * rect.h;
+
+      // Axis ticks
+      ctx.font = '500 11px "SF Mono", "JetBrains Mono", Menlo, monospace';
+      ctx.fillStyle = pal.isLight ? '#6d28d9' : '#c4b5fd';
+      ctx.textAlign = 'center';
+      for (let k = 0; k <= 4; k++) {
+        const tm = span.mMin + (k / 4) * (span.mMax - span.mMin);
+        const sx = toX(tm);
+        ctx.fillText(tm.toFixed(1), sx, rect.y + rect.h + 15);
+      }
+      ctx.fillStyle = pal.isLight ? '#5b21b6' : '#a78bfa';
+      ctx.font = '600 12.5px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+      ctx.fillText('Slope m', rect.x + rect.w * 0.5, this.height - 10);
+
+      ctx.font = '500 11px "SF Mono", "JetBrains Mono", Menlo, monospace';
+      ctx.fillStyle = pal.isLight ? '#be185d' : '#fbcfe8';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let k = 0; k <= 4; k++) {
+        const tb = span.bMin + (k / 4) * (span.bMax - span.bMin);
+        const sy = toY(tb);
+        ctx.fillText(tb.toFixed(0), rect.x - 8, sy);
+      }
+      ctx.save();
+      ctx.translate(16, rect.y + rect.h * 0.5);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = pal.isLight ? '#be185d' : '#f472b6';
+      ctx.font = '600 12.5px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Intercept b', 0, 0);
+      ctx.restore();
+
+      // Clip inner markers
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(rect.x, rect.y, rect.w, rect.h);
+      ctx.clip();
+
+      // Trajectory trail
+      if (stepHistory.length > 1) {
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i < stepHistory.length; i++) {
+          const sx = toX(stepHistory[i].m);
+          const sy = toY(stepHistory[i].b);
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+
+        for (let i = 0; i < stepHistory.length - 1; i++) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(toX(stepHistory[i].m), toY(stepHistory[i].b), 3, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
-      octx.putImageData(img, 0, 0);
-      this.contourOffscreen = off;
-      this.contourCacheKey = cacheSig;
+
+      // Golden minimum orb
+      this._drawGlowingOrb(ctx, toX(ols.m), toY(ols.b), {
+        coreColor: '#fef3c7',
+        midColor: 'rgba(245, 182, 91, 0.9)',
+        outerColor: 'rgba(245, 158, 11, 0)',
+        coreRadius: 5,
+        haloRadius: 19 + 2 * Math.sin(time * 3)
+      });
+
+      // Current orb + negative gradient arrow
+      const curX = toX(clamp(m, span.mMin, span.mMax));
+      const curY = toY(clamp(b, span.bMin, span.bMax));
+      const gx = -(evalStats.dJdm * span.mRadius);
+      const gy = evalStats.dJdb * span.bRadius; // screen Y is inverted
+      const glen = Math.hypot(gx, gy);
+      if (glen > 1.5) {
+        const pixLen = Math.min(48, Math.max(18, glen * 0.08));
+        drawArrow2D(ctx, curX, curY, curX + (gx / glen) * pixLen, curY + (gy / glen) * pixLen, '#38bdf8', 2.2);
+      }
+
+      this._drawGlowingOrb(ctx, curX, curY, {
+        coreColor: '#ffffff',
+        midColor: 'rgba(147, 197, 253, 0.9)',
+        outerColor: 'rgba(59, 130, 246, 0)',
+        coreRadius: 5.5,
+        haloRadius: 20
+      });
+
+      ctx.restore();
+      ctx.restore();
     }
 
-    if (this.contourOffscreen) {
-      ctx.drawImage(this.contourOffscreen, rect.x, rect.y, rect.w, rect.h);
+    // =========================================================================
+    // 1D PARTIAL DERIVATIVE PARABOLA SLICES VIEW (dJ/dm and dJ/db)
+    // =========================================================================
+    _pickSliceParams(px, py) {
+      if (!this.lastState) return;
+      const span = this._getSurfaceSpan(this.lastState.ols);
+      const halfH = this.height * 0.5;
+      const padL = 58;
+      const padR = 24;
+      const w = Math.max(50, this.width - padL - padR);
+      const t = clamp((px - padL) / w, 0, 1);
+
+      if (py < halfH) {
+        const newM = span.mMin + t * (span.mMax - span.mMin);
+        if (this.callbacks.onSelectParams) this.callbacks.onSelectParams(newM, this.lastState.b);
+      } else {
+        const newB = span.bMin + t * (span.bMax - span.bMin);
+        if (this.callbacks.onSelectParams) this.callbacks.onSelectParams(this.lastState.m, newB);
+      }
     }
 
-    // Border & axes
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+    _renderSlices1D(state) {
+      const ctx = this.ctx;
+      const pal = getCanvasPalette();
+      const { points, m, b, ols, evalStats } = state;
+      const { span, minJ } = this._ensureMesh(points, ols);
 
-    const toX = (pm) => rect.x + ((pm - span.mMin) / (span.mMax - span.mMin)) * rect.w;
-    const toY = (pb) => rect.y + rect.h - ((pb - span.bMin) / (span.bMax - span.bMin)) * rect.h;
+      ctx.save();
+      ctx.scale(this.dpr, this.dpr);
+      ctx.fillStyle = pal.canvasBg;
+      ctx.fillRect(0, 0, this.width, this.height);
 
-    // Axis ticks
-    ctx.font = '500 11px "SF Mono", "JetBrains Mono", Menlo, monospace';
-    ctx.fillStyle = '#c4b5fd';
-    ctx.textAlign = 'center';
-    for (let k = 0; k <= 4; k++) {
-      const tm = span.mMin + (k / 4) * (span.mMax - span.mMin);
-      const sx = toX(tm);
-      ctx.fillText(tm.toFixed(1), sx, rect.y + rect.h + 15);
-    }
-    ctx.fillStyle = '#a78bfa';
-    ctx.font = '600 12.5px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-    ctx.fillText('Slope m', rect.x + rect.w * 0.5, this.height - 10);
+      const halfH = this.height * 0.5;
 
-    ctx.font = '500 11px "SF Mono", "JetBrains Mono", Menlo, monospace';
-    ctx.fillStyle = '#fbcfe8';
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    for (let k = 0; k <= 4; k++) {
-      const tb = span.bMin + (k / 4) * (span.bMax - span.bMin);
-      const sy = toY(tb);
-      ctx.fillText(tb.toFixed(0), rect.x - 8, sy);
-    }
-    ctx.save();
-    ctx.translate(16, rect.y + rect.h * 0.5);
-    ctx.rotate(-Math.PI / 2);
-    ctx.fillStyle = '#f472b6';
-    ctx.font = '600 12.5px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Intercept b', 0, 0);
-    ctx.restore();
+      // Top subplot: J(m) holding b fixed -> slope of tangent is ∂J/∂m!
+      this._drawSingleParabolaSlice(ctx, {
+        box: { x: 56, y: 26, w: this.width - 80, h: halfH - 58 },
+        paramMin: span.mMin,
+        paramMax: span.mMax,
+        paramVal: m,
+        gradVal: evalStats.dJdm,
+        curMSE: evalStats.mse,
+        minJ,
+        evalFn: (val) => computeMSEFast(points, val, b),
+        color: pal.isLight ? '#7c3aed' : '#a78bfa',
+        title: `Slice along Slope m (b fixed at ${b.toFixed(1)})  →  ∂J/∂m = ${evalStats.dJdm.toFixed(1)}`,
+      xLabel: 'Slope m',
+        pal
+      });
 
-    // Clip inner markers
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(rect.x, rect.y, rect.w, rect.h);
-    ctx.clip();
-
-    // Trajectory trail
-    if (stepHistory.length > 1) {
-      ctx.strokeStyle = '#7dd3fc';
-      ctx.lineWidth = 2.2;
+      // Divider
+      ctx.strokeStyle = pal.gridStroke;
       ctx.beginPath();
-      for (let i = 0; i < stepHistory.length; i++) {
-        const sx = toX(stepHistory[i].m);
-        const sy = toY(stepHistory[i].b);
+      ctx.moveTo(16, halfH);
+      ctx.lineTo(this.width - 16, halfH);
+      ctx.stroke();
+
+      // Bottom subplot: J(b) holding m fixed -> slope of tangent is ∂J/∂b!
+      this._drawSingleParabolaSlice(ctx, {
+        box: { x: 56, y: halfH + 26, w: this.width - 80, h: halfH - 58 },
+        paramMin: span.bMin,
+        paramMax: span.bMax,
+        paramVal: b,
+        gradVal: evalStats.dJdb,
+        curMSE: evalStats.mse,
+        minJ,
+        evalFn: (val) => computeMSEFast(points, m, val),
+        color: pal.isLight ? '#db2777' : '#f472b6',
+        title: `Slice along Intercept b (m fixed at ${m.toFixed(2)})  →  ∂J/∂b = ${evalStats.dJdb.toFixed(1)}`,
+      xLabel: 'Intercept b',
+        pal
+      });
+
+      ctx.restore();
+    }
+
+    _drawSingleParabolaSlice(ctx, cfg) {
+      const { box, paramMin, paramMax, paramVal, gradVal, curMSE, minJ, evalFn, color, title, pal } = cfg;
+      const samples = 48;
+      const vals = [];
+      let maxY = minJ + 40;
+      for (let i = 0; i <= samples; i++) {
+        const p = paramMin + (i / samples) * (paramMax - paramMin);
+        const j = evalFn(p);
+        if (j > maxY) maxY = j;
+        vals.push({ p, j });
+      }
+
+      const toX = (p) => box.x + ((p - paramMin) / (paramMax - paramMin)) * box.w;
+      const toY = (j) => box.y + box.h - ((j - minJ) / Math.max(10, maxY - minJ)) * box.h;
+
+      // Title
+      ctx.fillStyle = pal.axisTitle;
+      ctx.font = '600 11.5px "SF Mono", "JetBrains Mono", Menlo, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(title, box.x, box.y - 9);
+
+      // Axes
+      ctx.strokeStyle = pal.axisStroke;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(box.x, box.y);
+      ctx.lineTo(box.x, box.y + box.h);
+      ctx.lineTo(box.x + box.w, box.y + box.h);
+      ctx.stroke();
+
+      // Parabola curve
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(box.x, box.y - 4, box.w, box.h + 6);
+      ctx.clip();
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let i = 0; i < vals.length; i++) {
+        const sx = toX(vals[i].p);
+        const sy = toY(vals[i].j);
         if (i === 0) ctx.moveTo(sx, sy);
         else ctx.lineTo(sx, sy);
       }
       ctx.stroke();
 
-      for (let i = 0; i < stepHistory.length - 1; i++) {
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath();
-        ctx.arc(toX(stepHistory[i].m), toY(stepHistory[i].b), 3, 0, Math.PI * 2);
-        ctx.fill();
+      // Tangent slope line at current parameter!
+      const deltaP = (paramMax - paramMin) * 0.18;
+      const tx0 = toX(paramVal - deltaP);
+      const ty0 = toY(curMSE - gradVal * deltaP);
+      const tx1 = toX(paramVal + deltaP);
+      const ty1 = toY(curMSE + gradVal * deltaP);
+
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(tx0, ty0);
+      ctx.lineTo(tx1, ty1);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Current orb + downhill arrow along parameter axis
+      const cx = toX(clamp(paramVal, paramMin, paramMax));
+      const cy = toY(Math.min(curMSE, maxY));
+      if (Math.abs(gradVal) > 0.4) {
+        const dir = gradVal > 0 ? -1 : 1; // Move opposite to gradient!
+        drawArrow2D(ctx, cx, cy, cx + dir * 32, cy, '#38bdf8', 2.2);
       }
-    }
+      this._drawGlowingOrb(ctx, cx, cy, {
+        coreColor: '#ffffff',
+        midColor: 'rgba(147, 197, 253, 0.85)',
+        outerColor: 'rgba(59, 130, 246, 0)',
+        coreRadius: 4.8,
+        haloRadius: 15
+      });
 
-    // Golden minimum orb
-    this._drawGlowingOrb(ctx, toX(ols.m), toY(ols.b), {
-      coreColor: '#fef3c7',
-      midColor: 'rgba(245, 182, 91, 0.9)',
-      outerColor: 'rgba(245, 158, 11, 0)',
-      coreRadius: 5,
-      haloRadius: 19 + 2 * Math.sin(time * 3)
-    });
+      ctx.restore();
 
-    // Current orb + negative gradient arrow
-    const curX = toX(clamp(m, span.mMin, span.mMax));
-    const curY = toY(clamp(b, span.bMin, span.bMax));
-    const gx = -(evalStats.dJdm * span.mRadius);
-    const gy = evalStats.dJdb * span.bRadius; // screen Y is inverted
-    const glen = Math.hypot(gx, gy);
-    if (glen > 1.5) {
-      const pixLen = Math.min(48, Math.max(18, glen * 0.08));
-      drawArrow2D(ctx, curX, curY, curX + (gx / glen) * pixLen, curY + (gy / glen) * pixLen, '#38bdf8', 2.2);
-    }
-
-    this._drawGlowingOrb(ctx, curX, curY, {
-      coreColor: '#ffffff',
-      midColor: 'rgba(147, 197, 253, 0.9)',
-      outerColor: 'rgba(59, 130, 246, 0)',
-      coreRadius: 5.5,
-      haloRadius: 20
-    });
-
-    ctx.restore();
-    ctx.restore();
-  }
-
-  // =========================================================================
-  // 1D PARTIAL DERIVATIVE PARABOLA SLICES VIEW (dJ/dm and dJ/db)
-  // =========================================================================
-  _pickSliceParams(px, py) {
-    if (!this.lastState) return;
-    const span = this._getSurfaceSpan(this.lastState.ols);
-    const halfH = this.height * 0.5;
-    const padL = 58;
-    const padR = 24;
-    const w = Math.max(50, this.width - padL - padR);
-    const t = clamp((px - padL) / w, 0, 1);
-
-    if (py < halfH) {
-      const newM = span.mMin + t * (span.mMax - span.mMin);
-      if (this.callbacks.onSelectParams) this.callbacks.onSelectParams(newM, this.lastState.b);
-    } else {
-      const newB = span.bMin + t * (span.bMax - span.bMin);
-      if (this.callbacks.onSelectParams) this.callbacks.onSelectParams(this.lastState.m, newB);
+      // Min/Max ticks
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+      ctx.font = '500 10.5px "SF Mono", "JetBrains Mono", Menlo, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(paramMin.toFixed(1), box.x, box.y + box.h + 14);
+      ctx.textAlign = 'center';
+      ctx.fillText(`${paramVal.toFixed(2)}`, toX(clamp(paramVal, paramMin, paramMax)), box.y + box.h + 14);
+      ctx.textAlign = 'right';
+      ctx.fillText(paramMax.toFixed(1), box.x + box.w, box.y + box.h + 14);
     }
   }
-
-  _renderSlices1D(state) {
-    const ctx = this.ctx;
-    const { points, m, b, ols, evalStats } = state;
-    const { span, minJ } = this._ensureMesh(points, ols);
-
-    ctx.save();
-    ctx.scale(this.dpr, this.dpr);
-    ctx.fillStyle = '#030407';
-    ctx.fillRect(0, 0, this.width, this.height);
-
-    const halfH = this.height * 0.5;
-
-    // Top subplot: J(m) holding b fixed -> slope of tangent is ∂J/∂m!
-    this._drawSingleParabolaSlice(ctx, {
-      box: { x: 56, y: 26, w: this.width - 80, h: halfH - 58 },
-      paramMin: span.mMin,
-      paramMax: span.mMax,
-      paramVal: m,
-      gradVal: evalStats.dJdm,
-      curMSE: evalStats.mse,
-      minJ,
-      evalFn: (val) => computeMSEFast(points, val, b),
-      color: '#a78bfa',
-      title: `Slice along Slope m (b fixed at ${b.toFixed(1)})  →  ∂J/∂m = ${evalStats.dJdm.toFixed(1)}`,
-      xLabel: 'Slope m'
-    });
-
-    // Divider
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
-    ctx.beginPath();
-    ctx.moveTo(16, halfH);
-    ctx.lineTo(this.width - 16, halfH);
-    ctx.stroke();
-
-    // Bottom subplot: J(b) holding m fixed -> slope of tangent is ∂J/∂b!
-    this._drawSingleParabolaSlice(ctx, {
-      box: { x: 56, y: halfH + 26, w: this.width - 80, h: halfH - 58 },
-      paramMin: span.bMin,
-      paramMax: span.bMax,
-      paramVal: b,
-      gradVal: evalStats.dJdb,
-      curMSE: evalStats.mse,
-      minJ,
-      evalFn: (val) => computeMSEFast(points, m, val),
-      color: '#f472b6',
-      title: `Slice along Intercept b (m fixed at ${m.toFixed(2)})  →  ∂J/∂b = ${evalStats.dJdb.toFixed(1)}`,
-      xLabel: 'Intercept b'
-    });
-
-    ctx.restore();
-  }
-
-  _drawSingleParabolaSlice(ctx, cfg) {
-    const { box, paramMin, paramMax, paramVal, gradVal, curMSE, minJ, evalFn, color, title } = cfg;
-    const samples = 48;
-    const vals = [];
-    let maxY = minJ + 40;
-    for (let i = 0; i <= samples; i++) {
-      const p = paramMin + (i / samples) * (paramMax - paramMin);
-      const j = evalFn(p);
-      if (j > maxY) maxY = j;
-      vals.push({ p, j });
-    }
-
-    const toX = (p) => box.x + ((p - paramMin) / (paramMax - paramMin)) * box.w;
-    const toY = (j) => box.y + box.h - ((j - minJ) / Math.max(10, maxY - minJ)) * box.h;
-
-    // Title
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = '600 11.5px "SF Mono", "JetBrains Mono", Menlo, monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText(title, box.x, box.y - 9);
-
-    // Axes
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(box.x, box.y);
-    ctx.lineTo(box.x, box.y + box.h);
-    ctx.lineTo(box.x + box.w, box.y + box.h);
-    ctx.stroke();
-
-    // Parabola curve
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(box.x, box.y - 4, box.w, box.h + 6);
-    ctx.clip();
-
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    for (let i = 0; i < vals.length; i++) {
-      const sx = toX(vals[i].p);
-      const sy = toY(vals[i].j);
-      if (i === 0) ctx.moveTo(sx, sy);
-      else ctx.lineTo(sx, sy);
-    }
-    ctx.stroke();
-
-    // Tangent slope line at current parameter!
-    const deltaP = (paramMax - paramMin) * 0.18;
-    const tx0 = toX(paramVal - deltaP);
-    const ty0 = toY(curMSE - gradVal * deltaP);
-    const tx1 = toX(paramVal + deltaP);
-    const ty1 = toY(curMSE + gradVal * deltaP);
-
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    ctx.moveTo(tx0, ty0);
-    ctx.lineTo(tx1, ty1);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Current orb + downhill arrow along parameter axis
-    const cx = toX(clamp(paramVal, paramMin, paramMax));
-    const cy = toY(Math.min(curMSE, maxY));
-    if (Math.abs(gradVal) > 0.4) {
-      const dir = gradVal > 0 ? -1 : 1; // Move opposite to gradient!
-      drawArrow2D(ctx, cx, cy, cx + dir * 32, cy, '#38bdf8', 2.2);
-    }
-    this._drawGlowingOrb(ctx, cx, cy, {
-      coreColor: '#ffffff',
-      midColor: 'rgba(147, 197, 253, 0.85)',
-      outerColor: 'rgba(59, 130, 246, 0)',
-      coreRadius: 4.8,
-      haloRadius: 15
-    });
-
-    ctx.restore();
-
-    // Min/Max ticks
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
-    ctx.font = '500 10.5px "SF Mono", "JetBrains Mono", Menlo, monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText(paramMin.toFixed(1), box.x, box.y + box.h + 14);
-    ctx.textAlign = 'center';
-    ctx.fillText(`${paramVal.toFixed(2)}`, toX(clamp(paramVal, paramMin, paramMax)), box.y + box.h + 14);
-    ctx.textAlign = 'right';
-    ctx.fillText(paramMax.toFixed(1), box.x + box.w, box.y + box.h + 14);
-  }
-}
 
 function drawArrow2D(ctx, x1, y1, x2, y2, color, width = 2) {
   const dx = x2 - x1;

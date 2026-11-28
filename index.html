@@ -1,14 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="jUiFmwjMk6IxfpYOcQg9wRa2bfusdd6WQveR9VxEgnI" />
   <title>ML Visual Lab · Interactive Linear Regression &amp; Neural Networks</title>
-  <meta name="description" content="Learn Linear Regression, Gradient Descent, Neural Networks, Activation Functions, and Backpropagation visually through smooth interactive 2D and 3D step-by-step simulations." />
-  <meta name="keywords" content="linear regression visualizer, gradient descent interactive, neural network visualization, backpropagation step by step, machine learning interactive tutorial, MSE 3D loss surface" />
+  <meta name="description"
+    content="Learn Linear Regression, Gradient Descent, Neural Networks, Activation Functions, and Backpropagation visually through smooth interactive 2D and 3D step-by-step simulations." />
+  <meta name="keywords"
+    content="linear regression visualizer, gradient descent interactive, neural network visualization, backpropagation step by step, machine learning interactive tutorial, MSE 3D loss surface" />
   <meta property="og:title" content="ML Visual Lab · Interactive Linear Regression &amp; Neural Networks" />
-  <meta property="og:description" content="Understand slope, intercept, squared error, 3D loss surfaces, gradient descent, neural network activations, and backpropagation step by step." />
+  <meta property="og:description"
+    content="Understand slope, intercept, squared error, 3D loss surfaces, gradient descent, neural network activations, and backpropagation step by step." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://ml-visual-lab.rahulpdiggi.workers.dev/" />
   <link rel="canonical" href="https://ml-visual-lab.rahulpdiggi.workers.dev/" />
@@ -35,6 +39,7 @@
   </script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
+
 <body>
   <div class="app-shell">
     <!-- Unified Top Navigation Bar with Primary Module Switcher -->
@@ -62,6 +67,9 @@
           <button id="btnToggle3DPanel" class="chip-toggle on" title="Show or hide the 3D MSE Loss Landscape">
             3D Loss Bowl
           </button>
+          <button type="button" class="btn-theme-toggle js-theme-toggle" title="Switch between Dark and Light mode">
+            ☀️ Light
+          </button>
         </div>
       </div>
 
@@ -80,6 +88,9 @@
           </select>
           <button id="nnBtnToggleLoss" class="chip-toggle on" title="Show or hide SSR Loss Curve &amp; 3D Surface">
             SSR Loss Curve
+          </button>
+          <button type="button" class="btn-theme-toggle js-theme-toggle" title="Switch between Dark and Light mode">
+            ☀️ Light
           </button>
         </div>
       </div>
@@ -102,11 +113,13 @@
 
             <div class="layer-toggles">
               <button id="toggleLine" class="chip-toggle on" title="Show Prediction Line">Line</button>
-              <button id="toggleAnatomy" class="chip-toggle" title="Show Slope Rise/Run &amp; Intercept">m &amp; b</button>
+              <button id="toggleAnatomy" class="chip-toggle" title="Show Slope Rise/Run &amp; Intercept">m &amp;
+                b</button>
               <button id="toggleResiduals" class="chip-toggle" title="Show Signed Vertical Residuals">Errors</button>
               <button id="toggleSquares" class="chip-toggle" title="Show Geometric Squared Errors">Squares e²</button>
               <button id="toggleOptimal" class="chip-toggle" title="Show True Best-Fit Reference Line">True OLS</button>
-              <button id="toggleEditPoints" class="chip-toggle" title="Add, Move, or Remove Data Points">Edit Data</button>
+              <button id="toggleEditPoints" class="chip-toggle" title="Add, Move, or Remove Data Points">Edit
+                Data</button>
             </div>
           </div>
 
@@ -140,12 +153,13 @@
 
           <section id="landscapeCard" class="landscape-card" aria-label="Loss Function Landscape">
             <div class="canvas-topbar">
-              <span style="font-size: 12px; font-weight: 600; color: #e2e8f0;">Loss Landscape J(m, b)</span>
+              <span style="font-size: 12px; font-weight: 600; color: var(--text-primary);">Loss Landscape J(m, b)</span>
               <div class="layer-toggles">
                 <button id="viewSurface3D" class="chip-toggle on">3D Bowl</button>
                 <button id="viewContour2D" class="chip-toggle">2D Contours</button>
                 <button id="viewSlices1D" class="chip-toggle">1D ∂J Slices</button>
-                <button id="toggle3DSlices" class="chip-toggle" title="Overlay 1D cross-sections on 3D bowl">Cross-Curves</button>
+                <button id="toggle3DSlices" class="chip-toggle"
+                  title="Overlay 1D cross-sections on 3D bowl">Cross-Curves</button>
               </div>
             </div>
             <div class="landscape-viewport">
@@ -182,10 +196,13 @@
             <span>Model Parameters &amp; Learning Rate</span>
             <div class="lr-presets-row">
               <button id="lrSlow" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Slow α</button>
-              <button id="lrBalanced" class="btn-ghost-sm highlight" style="padding: 2px 7px; font-size: 10.5px;">Optimal α</button>
-              <button id="lrOvershoot" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Zig-Zag α</button>
+              <button id="lrBalanced" class="btn-ghost-sm highlight"
+                style="padding: 2px 7px; font-size: 10.5px;">Optimal α</button>
+              <button id="lrOvershoot" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Zig-Zag
+                α</button>
               <button id="lrDiverge" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Diverge!</button>
-              <button id="toggleScaledGD" class="chip-toggle on" style="padding: 2px 7px; font-size: 10.5px;">Scaled GD</button>
+              <button id="toggleScaledGD" class="chip-toggle on" style="padding: 2px 7px; font-size: 10.5px;">Scaled
+                GD</button>
             </div>
           </div>
 
@@ -247,10 +264,14 @@
               </div>
               <div class="layer-toggles">
                 <button id="nnToggleBlue" class="chip-toggle" title="Show Top Hidden Node Blue Curve">Blue Node</button>
-                <button id="nnToggleOrange" class="chip-toggle" title="Show Bottom Hidden Node Orange Curve">Orange Node</button>
-                <button id="nnToggleGreen" class="chip-toggle on" title="Show Combined Green Squiggle Output">Green Squiggle</button>
-                <button id="nnToggleResiduals" class="chip-toggle" title="Show Squared Residuals (SSR)">SSR Errors</button>
-                <button id="nnToggleEditData" class="chip-toggle" title="Add, Drag, or Delete Dose Points">Edit Data</button>
+                <button id="nnToggleOrange" class="chip-toggle" title="Show Bottom Hidden Node Orange Curve">Orange
+                  Node</button>
+                <button id="nnToggleGreen" class="chip-toggle on" title="Show Combined Green Squiggle Output">Green
+                  Squiggle</button>
+                <button id="nnToggleResiduals" class="chip-toggle" title="Show Squared Residuals (SSR)">SSR
+                  Errors</button>
+                <button id="nnToggleEditData" class="chip-toggle" title="Add, Drag, or Delete Dose Points">Edit
+                  Data</button>
               </div>
             </div>
             <div class="nn-plot-viewport">
@@ -267,14 +288,17 @@
 
           <section class="canvas-card" style="flex: 0.95;">
             <div class="canvas-topbar">
-              <span style="font-size: 12px; font-weight: 600; color: #e2e8f0;">
-                Live 1–2–1 Architecture · Signal &amp; Backprop Flow
-              </span>
-              <div style="display: flex; align-items: center; gap: 8px; min-width: 210px;">
-                <span style="font-size: 11.5px; font-family: var(--font-mono); color: #bae6fd;">Scrub Dose x:</span>
-                <input id="nnDoseSliderTop" type="range" min="0" max="1" step="0.01" value="0.50" style="width: 95px;" />
-                <span id="nnDoseReadoutTop" style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #ffffff;">0.50</span>
-              </div>
+                <span style="font-size: 12px; font-weight: 600; color: var(--text-primary);">
+                  Live 1–2–1 Architecture · Signal &amp; Backprop Flow
+                </span>
+                <div style="display: flex; align-items: center; gap: 8px; min-width: 210px;">
+                  <span style="font-size: 11.5px; font-family: var(--font-mono); color: var(--accent-cyan);">Scrub Dose
+                    x:</span>
+                  <input id="nnDoseSliderTop" type="range" min="0" max="1" step="0.01" value="0.50"
+                    style="width: 95px;" />
+                  <span id="nnDoseReadoutTop"
+                    style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--text-primary);">0.50</span>
+                </div>
             </div>
             <div class="nn-arch-viewport">
               <canvas id="nnGraphCanvas"></canvas>
@@ -301,7 +325,8 @@
           <section id="nnLossCard" class="landscape-card" aria-label="SSR Loss Landscape">
             <div class="canvas-topbar">
               <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="font-size: 12px; font-weight: 600; color: #f9a8d4;">Backprop Loss Landscape</span>
+                <span style="font-size: 12px; font-weight: 600; color: var(--accent-intercept);">Backprop Loss
+                  Landscape</span>
                 <select id="nnLossParamSelect" class="select-control" style="padding: 3px 7px; font-size: 11px;">
                   <option value="b3">vs. Final Bias b₃</option>
                   <option value="w3">vs. Top Out w₃</option>
@@ -330,20 +355,25 @@
           <div class="dock-heading">
             <div style="display: flex; align-items: center; gap: 6px;">
               <span>Backpropagation</span>
-              <button id="nnModeB3" class="chip-toggle on" style="padding: 2px 7px; font-size: 10.5px;" title="Optimize Final Bias b₃ step-by-step (Book Walkthrough)">Final Bias b₃</button>
-              <button id="nnModeAll7" class="chip-toggle" style="padding: 2px 7px; font-size: 10.5px;" title="Optimize ALL 7 Weights &amp; Biases simultaneously!">All 7 Params</button>
+              <button id="nnModeB3" class="chip-toggle on" style="padding: 2px 7px; font-size: 10.5px;"
+                title="Optimize Final Bias b₃ step-by-step (Book Walkthrough)">Final Bias b₃</button>
+              <button id="nnModeAll7" class="chip-toggle" style="padding: 2px 7px; font-size: 10.5px;"
+                title="Optimize ALL 7 Weights &amp; Biases simultaneously!">All 7 Params</button>
             </div>
             <span id="nnStepBadge" class="convergence-badge">Step 0</span>
           </div>
 
           <div class="gd-button-row">
-            <button id="nnBtnStepOnce" class="btn-step-hero" style="background: linear-gradient(135deg, #10b981, #059669); border-color: rgba(52,211,153,0.7); box-shadow: 0 0 20px rgba(16,185,129,0.28); color: #04130d;">
+            <button id="nnBtnStepOnce" class="btn-step-hero"
+              style="background: linear-gradient(135deg, #10b981, #059669); border-color: rgba(52,211,153,0.7); box-shadow: 0 0 20px rgba(16,185,129,0.28); color: #04130d;">
               <span>⚡ Step (+1)</span>
             </button>
             <button id="nnBtnStepFive" class="btn-secondary" style="padding: 9px 10px; white-space: nowrap;">+5</button>
-            <button id="nnBtnAutoPlay" class="btn-secondary" style="padding: 9px 10px; white-space: nowrap;">▶ Auto</button>
+            <button id="nnBtnAutoPlay" class="btn-secondary" style="padding: 9px 10px; white-space: nowrap;">▶
+              Auto</button>
             <button id="nnBtnResetParams" class="btn-ghost-sm" style="white-space: nowrap;">Reset</button>
-            <button id="nnBtnOptimalParams" class="btn-ghost-sm highlight" style="white-space: nowrap;">Optimal ★</button>
+            <button id="nnBtnOptimalParams" class="btn-ghost-sm highlight" style="white-space: nowrap;">Optimal
+              ★</button>
           </div>
 
           <div id="nnStepArithmeticBox" class="step-Inspector-line">
@@ -377,10 +407,14 @@
 
             <div class="lr-presets-row" style="justify-content: flex-end;">
               <span style="font-size: 11px; color: var(--text-muted); margin-right: auto;">LR Presets:</span>
-              <button id="nnLrSlow" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Slow (0.04)</button>
-              <button id="nnLrBook" class="btn-ghost-sm highlight" style="padding: 2px 7px; font-size: 10.5px;">Book (0.10)</button>
-              <button id="nnLrOvershoot" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Zig-Zag (0.28)</button>
-              <button id="nnLrDiverge" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Diverge (0.35)</button>
+              <button id="nnLrSlow" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Slow
+                (0.04)</button>
+              <button id="nnLrBook" class="btn-ghost-sm highlight" style="padding: 2px 7px; font-size: 10.5px;">Book
+                (0.10)</button>
+              <button id="nnLrOvershoot" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Zig-Zag
+                (0.28)</button>
+              <button id="nnLrDiverge" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Diverge
+                (0.35)</button>
             </div>
           </div>
         </div>
@@ -400,4 +434,5 @@
 
   <script type="module" src="./js/app.js"></script>
 </body>
+
 </html>

@@ -639,49 +639,49 @@ export class NeuralNetworkLabController {
         </div>
         <div id="nnWhyCaption" class="manim-caption">A flat line predicts ~33% effectiveness everywhere — completely missing Medium Dose!</div>
       `;
-        const btn1 = document.getElementById('nnActLinear');
-        const btn2 = document.getElementById('nnActLogistic');
-        btn1?.addEventListener('click', () => {
-          this.failedModelMode = 'linear';
-          this.targetLayers.greenAlpha = 0;
-          this.targetLayers.blueAlpha = 0;
-          this.targetLayers.orangeAlpha = 0;
-          this.targetLayers.preBiasGhostAlpha = 0;
-          this.targetLayers.residualAlpha = 0;
-          btn1.classList.add('highlight');
-          btn2?.classList.remove('highlight');
-          this._syncChips();
-          document.getElementById('nnWhyCaption').textContent =
-            'Linear Regression draws a straight line — it cannot go up at Medium Dose and back down at High Dose!';
-        });
-          btn2?.addEventListener('click', () => {
-            this.failedModelMode = 'logistic';
-            this.targetLayers.greenAlpha = 0;
-            this.targetLayers.blueAlpha = 0;
-            this.targetLayers.orangeAlpha = 0;
-            this.targetLayers.preBiasGhostAlpha = 0;
-            this.targetLayers.residualAlpha = 0;
-            btn2.classList.add('highlight');
-            btn1?.classList.remove('highlight');
-            this._syncChips();
-            document.getElementById('nnWhyCaption').textContent =
-              'Logistic Regression fits an S-curve — it misclassifies High Doses as 100% effective!';
-          });
-          document.getElementById('nnActSquiggle')?.addEventListener('click', () => {
-            this.failedModelMode = 'none';
-            this.targetLayers.greenAlpha = 1;
-            this.targetLayers.blueAlpha = 0;
-            this.targetLayers.orangeAlpha = 0;
-            this.targetLayers.preBiasGhostAlpha = 0;
-            btn1?.classList.remove('highlight');
-            btn2?.classList.remove('highlight');
-            this._syncChips();
-            document.getElementById('nnWhyCaption').textContent =
-              'BAM!!! Combining two curved hidden nodes creates a Green Squiggle that fits Low, Medium, AND High Doses!';
-          });
-        } else if (ch.calloutType === 'anatomy') {
-          box.innerHTML = `
-        <div style="font-size:11.5px; font-weight:700; color:#e2e8f0;">COMPARE ACTIVATION SHAPES LIVE:</div>
+      const btn1 = document.getElementById('nnActLinear');
+      const btn2 = document.getElementById('nnActLogistic');
+      btn1?.addEventListener('click', () => {
+        this.failedModelMode = 'linear';
+        this.targetLayers.greenAlpha = 0;
+        this.targetLayers.blueAlpha = 0;
+        this.targetLayers.orangeAlpha = 0;
+        this.targetLayers.preBiasGhostAlpha = 0;
+        this.targetLayers.residualAlpha = 0;
+        btn1.classList.add('highlight');
+        btn2?.classList.remove('highlight');
+        this._syncChips();
+        document.getElementById('nnWhyCaption').textContent =
+          'Linear Regression draws a straight line — it cannot go up at Medium Dose and back down at High Dose!';
+      });
+      btn2?.addEventListener('click', () => {
+        this.failedModelMode = 'logistic';
+        this.targetLayers.greenAlpha = 0;
+        this.targetLayers.blueAlpha = 0;
+        this.targetLayers.orangeAlpha = 0;
+        this.targetLayers.preBiasGhostAlpha = 0;
+        this.targetLayers.residualAlpha = 0;
+        btn2.classList.add('highlight');
+        btn1?.classList.remove('highlight');
+        this._syncChips();
+        document.getElementById('nnWhyCaption').textContent =
+          'Logistic Regression fits an S-curve — it misclassifies High Doses as 100% effective!';
+      });
+      document.getElementById('nnActSquiggle')?.addEventListener('click', () => {
+        this.failedModelMode = 'none';
+        this.targetLayers.greenAlpha = 1;
+        this.targetLayers.blueAlpha = 0;
+        this.targetLayers.orangeAlpha = 0;
+        this.targetLayers.preBiasGhostAlpha = 0;
+        btn1?.classList.remove('highlight');
+        btn2?.classList.remove('highlight');
+        this._syncChips();
+        document.getElementById('nnWhyCaption').textContent =
+          'BAM!!! Combining two curved hidden nodes creates a Green Squiggle that fits Low, Medium, AND High Doses!';
+      });
+    } else if (ch.calloutType === 'anatomy') {
+      box.innerHTML = `
+        <div style="font-size:11.5px; font-weight:700; color:var(--text-primary);">COMPARE ACTIVATION SHAPES LIVE:</div>
         <div class="callout-actions">
           <button id="nnTrySoftplus" class="btn-ghost-sm highlight">SoftPlus (Smooth Squiggle)</button>
           <button id="nnTryRelu" class="btn-ghost-sm">ReLU (Bent Tent Shape!)</button>
@@ -689,311 +689,311 @@ export class NeuralNetworkLabController {
         </div>
         <div class="manim-caption">Look inside the Blue &amp; Orange square boxes on the network diagram to see each activation shape!</div>
       `;
-          document.getElementById('nnTrySoftplus')?.addEventListener('click', () => this.setActivationType('softplus', true));
-          document.getElementById('nnTryRelu')?.addEventListener('click', () => this.setActivationType('relu', true));
-          document.getElementById('nnTrySigmoid')?.addEventListener('click', () => this.setActivationType('sigmoid', true));
-        } else if (ch.calloutType === 'top_blue') {
-          box.innerHTML = `
-        <div id="nnBlueMath" style="font-family:var(--font-mono); font-size:12px; color:#bae6fd;"></div>
+      document.getElementById('nnTrySoftplus')?.addEventListener('click', () => this.setActivationType('softplus', true));
+      document.getElementById('nnTryRelu')?.addEventListener('click', () => this.setActivationType('relu', true));
+      document.getElementById('nnTrySigmoid')?.addEventListener('click', () => this.setActivationType('sigmoid', true));
+    } else if (ch.calloutType === 'top_blue') {
+      box.innerHTML = `
+        <div id="nnBlueMath" style="font-family:var(--font-mono); font-size:12px; color:var(--accent-cyan);"></div>
         <div class="callout-actions">
           <button id="nnNextDoseBtn" class="btn-step-hero" style="flex:0 1 auto; padding:7px 13px;">+ Plug Next Dose (+0.2)</button>
           <button id="nnFlipBlueBtn" class="btn-ghost-sm highlight">Multiply by w₃ (−1.30) → Flip Curve!</button>
         </div>
       `;
-          document.getElementById('nnNextDoseBtn')?.addEventListener('click', () => {
-            const nextD = Math.min(1.0, Number(((this.sweepMaxDose ?? 0) + 0.2).toFixed(1)));
-            this.sweepMaxDose = nextD;
-            this.probeDose = nextD;
-            this.els.doseSliderTop.value = nextD.toFixed(2);
-            this.els.doseReadoutTop.textContent = nextD.toFixed(2);
-          });
-          document.getElementById('nnFlipBlueBtn')?.addEventListener('click', () => {
-            this.sweepMaxDose = 1.0;
-            this.targetLayers.blueWeightedMix = this.targetLayers.blueWeightedMix > 0.5 ? 0 : 1;
-          });
-        } else if (ch.calloutType === 'combine_curves') {
-          box.innerHTML = `
-        <div id="nnCombineMath" style="font-family:var(--font-mono); font-size:12px; color:#fde68a;"></div>
+      document.getElementById('nnNextDoseBtn')?.addEventListener('click', () => {
+        const nextD = Math.min(1.0, Number(((this.sweepMaxDose ?? 0) + 0.2).toFixed(1)));
+        this.sweepMaxDose = nextD;
+        this.probeDose = nextD;
+        this.els.doseSliderTop.value = nextD.toFixed(2);
+        this.els.doseReadoutTop.textContent = nextD.toFixed(2);
+      });
+      document.getElementById('nnFlipBlueBtn')?.addEventListener('click', () => {
+        this.sweepMaxDose = 1.0;
+        this.targetLayers.blueWeightedMix = this.targetLayers.blueWeightedMix > 0.5 ? 0 : 1;
+      });
+    } else if (ch.calloutType === 'combine_curves') {
+      box.innerHTML = `
+        <div id="nnCombineMath" style="font-family:var(--font-mono); font-size:12px; color:var(--accent-amber);"></div>
         <div class="callout-actions">
           <button id="nnAddCurvesBtn" class="btn-step-hero" style="flex:0 1 auto; padding:7px 14px;">➕ Add Blue + Orange Curves → Green Squiggle!</button>
         </div>
       `;
-          document.getElementById('nnAddCurvesBtn')?.addEventListener('click', () => {
-            this.activePath = 'all';
-            this.sweepMaxDose = null;
-            this.targetParams.b3 = 0.0;
-            this.targetLayers.greenAlpha = 1;
-            this.targetLayers.preBiasGhostAlpha = 0;
-            this._syncChips();
-          });
-        } else if (ch.calloutType === 'final_bias') {
-          box.innerHTML = `
-        <div id="nnBiasMath" style="font-family:var(--font-mono); font-size:12px; color:#a7f3d0;"></div>
+      document.getElementById('nnAddCurvesBtn')?.addEventListener('click', () => {
+        this.activePath = 'all';
+        this.sweepMaxDose = null;
+        this.targetParams.b3 = 0.0;
+        this.targetLayers.greenAlpha = 1;
+        this.targetLayers.preBiasGhostAlpha = 0;
+        this._syncChips();
+      });
+    } else if (ch.calloutType === 'final_bias') {
+      box.innerHTML = `
+        <div id="nnBiasMath" style="font-family:var(--font-mono); font-size:12px; color:var(--accent-emerald);"></div>
         <div class="callout-actions">
           <button id="nnApplyBiasBtn" class="btn-step-hero" style="flex:0 1 auto; padding:7px 14px;">⬇ Subtract 0.58 (Final Bias = −0.58) — DOUBLE BAM!</button>
           <button id="nnTestHalfBtn" class="btn-ghost-sm highlight">Test Dose = 0.50</button>
         </div>
       `;
-          document.getElementById('nnApplyBiasBtn')?.addEventListener('click', () => {
-            this.targetParams.b3 = -0.58;
-            this._resetHistory();
-          });
-          document.getElementById('nnTestHalfBtn')?.addEventListener('click', () => {
-            this.targetParams.b3 = -0.58;
-            this.probeDose = 0.50;
-            this.els.doseSliderTop.value = '0.50';
-            this.els.doseReadoutTop.textContent = '0.50';
-          });
-        } else if (ch.calloutType === 'chain_rule') {
-          box.innerHTML = `
-        <div id="nnChainMath" style="font-family:var(--font-mono); font-size:11.5px; line-height:1.55; color:#f8fafc;"></div>
+      document.getElementById('nnApplyBiasBtn')?.addEventListener('click', () => {
+        this.targetParams.b3 = -0.58;
+        this._resetHistory();
+      });
+      document.getElementById('nnTestHalfBtn')?.addEventListener('click', () => {
+        this.targetParams.b3 = -0.58;
+        this.probeDose = 0.50;
+        this.els.doseSliderTop.value = '0.50';
+        this.els.doseReadoutTop.textContent = '0.50';
+      });
+    } else if (ch.calloutType === 'chain_rule') {
+      box.innerHTML = `
+        <div id="nnChainMath" style="font-family:var(--font-mono); font-size:11.5px; line-height:1.55; color:var(--text-primary);"></div>
         <div class="callout-actions">
           <button id="nnTryBias0" class="btn-ghost-sm highlight">b₃ = 0.00 (Slope +3.5)</button>
           <button id="nnTryBiasNeg25" class="btn-ghost-sm">b₃ = −0.25 (Slope +2.0)</button>
           <button id="nnTryBiasNeg58" class="btn-ghost-sm">b₃ = −0.58 (Slope 0.0!)</button>
         </div>
       `;
-          document.getElementById('nnTryBias0')?.addEventListener('click', () => {
-            this.targetParams.b3 = 0.0;
-            this._resetHistory();
-          });
-          document.getElementById('nnTryBiasNeg25')?.addEventListener('click', () => {
-            this.targetParams.b3 = -0.25;
-            this._resetHistory();
-          });
-          document.getElementById('nnTryBiasNeg58')?.addEventListener('click', () => {
-            this.targetParams.b3 = -0.58;
-            this._resetHistory();
-          });
-        } else if (ch.calloutType === 'step_backprop') {
-          box.innerHTML = `
+      document.getElementById('nnTryBias0')?.addEventListener('click', () => {
+        this.targetParams.b3 = 0.0;
+        this._resetHistory();
+      });
+      document.getElementById('nnTryBiasNeg25')?.addEventListener('click', () => {
+        this.targetParams.b3 = -0.25;
+        this._resetHistory();
+      });
+      document.getElementById('nnTryBiasNeg58')?.addEventListener('click', () => {
+        this.targetParams.b3 = -0.58;
+        this._resetHistory();
+      });
+    } else if (ch.calloutType === 'step_backprop') {
+      box.innerHTML = `
         <div class="callout-actions">
           <button id="nnCardStep1" class="btn-step-hero" style="flex:0 1 auto; padding:8px 15px;">⚡ Click: Next Backprop Step (+1)</button>
           <button id="nnCardTrainAll7" class="btn-ghost-sm highlight">🔥 Train ALL 7 Weights &amp; Biases!</button>
         </div>
         <div class="manim-caption">Watch golden gradient pulses flow backward from Output → Hidden Nodes on every click!</div>
       `;
-          document.getElementById('nnCardStep1')?.addEventListener('click', () => {
-            this.stopAutoPlay();
-            this.takeBackpropStep(1);
-          });
-          document.getElementById('nnCardTrainAll7')?.addEventListener('click', () => {
-            this.stopAutoPlay();
-            this.backpropMode = 'all7';
-            this.learningRate = 0.12;
-            this.els.sliderLR.value = '0.12';
-            this.resetUntunedState();
-            this.takeBackpropStep(1);
-          });
-        } else {
-          box.innerHTML = `
+      document.getElementById('nnCardStep1')?.addEventListener('click', () => {
+        this.stopAutoPlay();
+        this.takeBackpropStep(1);
+      });
+      document.getElementById('nnCardTrainAll7')?.addEventListener('click', () => {
+        this.stopAutoPlay();
+        this.backpropMode = 'all7';
+        this.learningRate = 0.12;
+        this.els.sliderLR.value = '0.12';
+        this.resetUntunedState();
+        this.takeBackpropStep(1);
+      });
+    } else {
+      box.innerHTML = `
         <div class="callout-actions">
           <button id="nnAddMidPts" class="btn-ghost-sm highlight">+ Add Intermediate Doses (0.25 &amp; 0.75)</button>
           <button id="nnShow3DSurf" class="btn-ghost-sm">Orbit 3D Loss Surface SSR(w₃, b₃)</button>
         </div>
         <div class="manim-caption">Adding points at 0.25 and 0.75 constrains the in-between region — run All-7 Backprop to reshape the curve!</div>
       `;
-          document.getElementById('nnAddMidPts')?.addEventListener('click', () => {
-            this.points = [
-              { x: 0.0, y: 0.0 },
-              { x: 0.25, y: 0.35 },
-              { x: 0.5, y: 1.0 },
-              { x: 0.75, y: 0.35 },
-              { x: 1.0, y: 0.0 }
-            ];
-            this.backpropMode = 'all7';
-            this._resetHistory();
-            this._syncChips();
-          });
-          document.getElementById('nnShow3DSurf')?.addEventListener('click', () => {
-            this.setShowLossPanel(true);
-            this.lossView = 'surface3d';
-            this._syncChips();
-          });
-        }
-      }
+      document.getElementById('nnAddMidPts')?.addEventListener('click', () => {
+        this.points = [
+          { x: 0.0, y: 0.0 },
+          { x: 0.25, y: 0.35 },
+          { x: 0.5, y: 1.0 },
+          { x: 0.75, y: 0.35 },
+          { x: 1.0, y: 0.0 }
+        ];
+        this.backpropMode = 'all7';
+        this._resetHistory();
+        this._syncChips();
+      });
+      document.getElementById('nnShow3DSurf')?.addEventListener('click', () => {
+        this.setShowLossPanel(true);
+        this.lossView = 'surface3d';
+        this._syncChips();
+      });
+    }
+  }
 
   _updateCalloutLiveMath(evalStats) {
-        const ch = NN_CHAPTERS[this.chapterIdx];
-        const fwd = forwardSingle(this.probeDose, this.displayParams, this.actType);
+    const ch = NN_CHAPTERS[this.chapterIdx];
+    const fwd = forwardSingle(this.probeDose, this.displayParams, this.actType);
 
-        if(ch.calloutType === 'top_blue') {
-        const el = document.getElementById('nnBlueMath');
-        if (el) {
-          const flipped = this.displayLayers.blueWeightedMix > 0.5;
-          el.textContent = flipped
-            ? `Dose=${this.probeDose.toFixed(2)} → SoftPlus(${fwd.z1.toFixed(2)})=${fwd.a1.toFixed(2)} × (${this.displayParams.w3.toFixed(2)}) = ${fwd.blue.toFixed(2)}`
-            : `Dose=${this.probeDose.toFixed(2)} → z₁=(${this.probeDose.toFixed(1)}×${this.displayParams.w1.toFixed(1)})+${this.displayParams.b1.toFixed(2)} = ${fwd.z1.toFixed(2)} → SoftPlus = ${fwd.a1.toFixed(2)}`;
-        }
-      } else if (ch.calloutType === 'combine_curves') {
-        const el = document.getElementById('nnCombineMath');
-        if (el) {
-          el.textContent = `At Dose=${this.probeDose.toFixed(2)}: Orange (${fwd.orange.toFixed(2)}) + Blue (${fwd.blue.toFixed(2)}) = ${fwd.preBiasSum.toFixed(2)}`;
-        }
-      } else if (ch.calloutType === 'final_bias') {
-        const el = document.getElementById('nnBiasMath');
-        if (el) {
-          el.textContent = `At Dose=${this.probeDose.toFixed(2)}: Pre-Bias (${fwd.preBiasSum.toFixed(2)}) + b₃ (${this.displayParams.b3.toFixed(2)}) = Predicted ŷ = ${fwd.yHat.toFixed(2)}`;
-        }
-      } else if (ch.calloutType === 'chain_rule') {
-        const el = document.getElementById('nnChainMath');
-        if (el && evalStats.details.length >= 3) {
-          const d = evalStats.details;
-          el.innerHTML =
-            `SSR = (${d[0].y} − ${d[0].yHat.toFixed(2)})² + (${d[1].y} − ${d[1].yHat.toFixed(2)})² + (${d[2].y} − ${d[2].yHat.toFixed(2)})² = <strong style="color:#f472b6;">${evalStats.ssr.toFixed(2)}</strong><br/>` +
-            `d(SSR)/d(b₃) = −2(${d[0].err.toFixed(2)}) − 2(${d[1].err.toFixed(2)}) − 2(${d[2].err.toFixed(2)}) = <strong style="color:#38bdf8;">${evalStats.grads.b3 >= 0 ? '+' : ''}${evalStats.grads.b3.toFixed(2)}</strong>`;
+    if (ch.calloutType === 'top_blue') {
+      const el = document.getElementById('nnBlueMath');
+      if (el) {
+        const flipped = this.displayLayers.blueWeightedMix > 0.5;
+        el.textContent = flipped
+          ? `Dose=${this.probeDose.toFixed(2)} → SoftPlus(${fwd.z1.toFixed(2)})=${fwd.a1.toFixed(2)} × (${this.displayParams.w3.toFixed(2)}) = ${fwd.blue.toFixed(2)}`
+          : `Dose=${this.probeDose.toFixed(2)} → z₁=(${this.probeDose.toFixed(1)}×${this.displayParams.w1.toFixed(1)})+${this.displayParams.b1.toFixed(2)} = ${fwd.z1.toFixed(2)} → SoftPlus = ${fwd.a1.toFixed(2)}`;
+      }
+    } else if (ch.calloutType === 'combine_curves') {
+      const el = document.getElementById('nnCombineMath');
+      if (el) {
+        el.textContent = `At Dose=${this.probeDose.toFixed(2)}: Orange (${fwd.orange.toFixed(2)}) + Blue (${fwd.blue.toFixed(2)}) = ${fwd.preBiasSum.toFixed(2)}`;
+      }
+    } else if (ch.calloutType === 'final_bias') {
+      const el = document.getElementById('nnBiasMath');
+      if (el) {
+        el.textContent = `At Dose=${this.probeDose.toFixed(2)}: Pre-Bias (${fwd.preBiasSum.toFixed(2)}) + b₃ (${this.displayParams.b3.toFixed(2)}) = Predicted ŷ = ${fwd.yHat.toFixed(2)}`;
+      }
+    } else if (ch.calloutType === 'chain_rule') {
+      const el = document.getElementById('nnChainMath');
+      if (el && evalStats.details.length >= 3) {
+        const d = evalStats.details;
+        el.innerHTML =
+          `SSR = (${d[0].y} − ${d[0].yHat.toFixed(2)})² + (${d[1].y} − ${d[1].yHat.toFixed(2)})² + (${d[2].y} − ${d[2].yHat.toFixed(2)})² = <strong style="color:#f472b6;">${evalStats.ssr.toFixed(2)}</strong><br/>` +
+          `d(SSR)/d(b₃) = −2(${d[0].err.toFixed(2)}) − 2(${d[1].err.toFixed(2)}) − 2(${d[2].err.toFixed(2)}) = <strong style="color:#38bdf8;">${evalStats.grads.b3 >= 0 ? '+' : ''}${evalStats.grads.b3.toFixed(2)}</strong>`;
+      }
+    }
+  }
+
+  // =========================================================================
+  // 60FPS UPDATE & RENDER
+  // =========================================================================
+  tick(dt, timeSec) {
+    if (!this.isActive) return;
+
+    if (this.isAutoPlaying) {
+      this.autoTimer += dt;
+      if (this.autoTimer >= 0.34) {
+        this.autoTimer = 0;
+        const curEval = evaluateNN(this.points, this.targetParams, this.actType);
+        if (curEval.ssr < 0.0012 && this.learningRate < 0.32) {
+          this.stopAutoPlay();
+        } else {
+          this.takeBackpropStep(1);
         }
       }
     }
 
-    // =========================================================================
-    // 60FPS UPDATE & RENDER
-    // =========================================================================
-    tick(dt, timeSec) {
-      if (!this.isActive) return;
+    // Decay backpropagation visual signal wave from right (1.0) to left (0.0)
+    if (this.backpropFlash > 0) {
+      this.backpropFlash = Math.max(0, this.backpropFlash - dt * 1.85);
+    }
 
-      if (this.isAutoPlaying) {
-        this.autoTimer += dt;
-        if (this.autoTimer >= 0.34) {
-          this.autoTimer = 0;
-          const curEval = evaluateNN(this.points, this.targetParams, this.actType);
-          if (curEval.ssr < 0.0012 && this.learningRate < 0.32) {
-            this.stopAutoPlay();
-          } else {
-            this.takeBackpropStep(1);
-          }
-        }
+    const ease = 1 - Math.exp(-11.0 * dt);
+    for (const k of Object.keys(this.targetParams)) {
+      this.displayParams[k] += (this.targetParams[k] - this.displayParams[k]) * ease;
+    }
+    for (const k of Object.keys(this.targetLayers)) {
+      this.displayLayers[k] += (this.targetLayers[k] - this.displayLayers[k]) * ease;
+      if (Math.abs(this.targetLayers[k] - this.displayLayers[k]) < 0.004) {
+        this.displayLayers[k] = this.targetLayers[k];
       }
+    }
 
-      // Decay backpropagation visual signal wave from right (1.0) to left (0.0)
-      if (this.backpropFlash > 0) {
-        this.backpropFlash = Math.max(0, this.backpropFlash - dt * 1.85);
-      }
+    const evalStats = evaluateNN(this.points, this.displayParams, this.actType);
+    const fwdProbe = forwardSingle(this.probeDose, this.displayParams, this.actType);
 
-      const ease = 1 - Math.exp(-11.0 * dt);
-      for (const k of Object.keys(this.targetParams)) {
-        this.displayParams[k] += (this.targetParams[k] - this.displayParams[k]) * ease;
-      }
-      for (const k of Object.keys(this.targetLayers)) {
-        this.displayLayers[k] += (this.targetLayers[k] - this.displayLayers[k]) * ease;
-        if (Math.abs(this.targetLayers[k] - this.displayLayers[k]) < 0.004) {
-          this.displayLayers[k] = this.targetLayers[k];
-        }
-      }
+    // Topbar & Dock Readouts
+    this.els.ssrReadout.innerHTML = `SSR = <span class="val-b">${evalStats.ssr.toFixed(3)}</span>`;
+    this.els.predReadout.innerHTML = `Dose ${this.probeDose.toFixed(2)} → ŷ = <span class="val-r2">${fwdProbe.yHat.toFixed(2)}</span>`;
 
-      const evalStats = evaluateNN(this.points, this.displayParams, this.actType);
-      const fwdProbe = forwardSingle(this.probeDose, this.displayParams, this.actType);
+    const curSelVal = this.displayParams[this.selectedParam];
+    const curSelGrad = evalStats.grads[this.selectedParam] ?? 0;
+    if (document.activeElement !== this.els.sliderActiveParam) {
+      this.els.sliderActiveParam.value = String(curSelVal.toFixed(2));
+    }
+    this.els.readoutActiveParam.textContent = `${curSelVal.toFixed(2)} (∂:${curSelGrad.toFixed(2)})`;
 
-      // Topbar & Dock Readouts
-      this.els.ssrReadout.innerHTML = `SSR = <span class="val-b">${evalStats.ssr.toFixed(3)}</span>`;
-      this.els.predReadout.innerHTML = `Dose ${this.probeDose.toFixed(2)} → ŷ = <span class="val-r2">${fwdProbe.yHat.toFixed(2)}</span>`;
+    if (evalStats.ssr < 0.01 && this.displayLayers.greenAlpha > 0.5) {
+      this.els.convBadge.textContent = '★ BAM! Fit Converged';
+      this.els.convBadge.classList.add('converged');
+    } else {
+      this.els.convBadge.textContent = `SSR = ${evalStats.ssr.toFixed(3)}`;
+      this.els.convBadge.classList.remove('converged');
+    }
 
-      const curSelVal = this.displayParams[this.selectedParam];
-      const curSelGrad = evalStats.grads[this.selectedParam] ?? 0;
-      if (document.activeElement !== this.els.sliderActiveParam) {
-        this.els.sliderActiveParam.value = String(curSelVal.toFixed(2));
-      }
-      this.els.readoutActiveParam.textContent = `${curSelVal.toFixed(2)} (∂:${curSelGrad.toFixed(2)})`;
+    this._updateCalloutLiveMath(evalStats);
 
-      if (evalStats.ssr < 0.01 && this.displayLayers.greenAlpha > 0.5) {
-        this.els.convBadge.textContent = '★ BAM! Fit Converged';
-        this.els.convBadge.classList.add('converged');
-      } else {
-        this.els.convBadge.textContent = `SSR = ${evalStats.ssr.toFixed(3)}`;
-        this.els.convBadge.classList.remove('converged');
-      }
+    // 1. Render Top Data & Curve Decomposition Canvas
+    this.curveRenderer.render({
+      points: this.points,
+      params: this.displayParams,
+      actType: this.actType,
+      probeDose: this.probeDose,
+      blueAlpha: this.displayLayers.blueAlpha,
+      blueWeightedMix: this.displayLayers.blueWeightedMix,
+      orangeAlpha: this.displayLayers.orangeAlpha,
+      preBiasGhostAlpha: this.displayLayers.preBiasGhostAlpha,
+      greenAlpha: this.displayLayers.greenAlpha,
+      residualAlpha: this.displayLayers.residualAlpha,
+      failedModelMode: this.failedModelMode,
+      sweepMaxDose: this.sweepMaxDose,
+      allowPointEdit: this.allowPointEdit,
+      pointTool: this.pointTool,
+      trailSquiggles: this.trailSquiggles,
+      dt
+    });
 
-      this._updateCalloutLiveMath(evalStats);
+    // 2. Render Live Interactive Neural Network Diagram Canvas
+    this.archRenderer.render({
+      params: this.displayParams,
+      actType: this.actType,
+      probeDose: this.probeDose,
+      selectedParam: this.selectedParam,
+      activePath: this.activePath,
+      hideUnknownB3: this.hideUnknownB3,
+      grads: evalStats.grads,
+      backpropFlash: this.backpropFlash,
+      backpropMode: this.backpropMode,
+      time: timeSec
+    });
 
-      // 1. Render Top Data & Curve Decomposition Canvas
-      this.curveRenderer.render({
+    // 3. Render SSR Loss Landscape (when open)
+    if (this.showLossPanel) {
+      this.lossRenderer.render({
         points: this.points,
         params: this.displayParams,
         actType: this.actType,
-        probeDose: this.probeDose,
-        blueAlpha: this.displayLayers.blueAlpha,
-        blueWeightedMix: this.displayLayers.blueWeightedMix,
-        orangeAlpha: this.displayLayers.orangeAlpha,
-        preBiasGhostAlpha: this.displayLayers.preBiasGhostAlpha,
-        greenAlpha: this.displayLayers.greenAlpha,
-        residualAlpha: this.displayLayers.residualAlpha,
-        failedModelMode: this.failedModelMode,
-        sweepMaxDose: this.sweepMaxDose,
-        allowPointEdit: this.allowPointEdit,
-        pointTool: this.pointTool,
-        trailSquiggles: this.trailSquiggles,
-        dt
-      });
-
-      // 2. Render Live Interactive Neural Network Diagram Canvas
-      this.archRenderer.render({
-        params: this.displayParams,
-        actType: this.actType,
-        probeDose: this.probeDose,
         selectedParam: this.selectedParam,
-        activePath: this.activePath,
-        hideUnknownB3: this.hideUnknownB3,
-        grads: evalStats.grads,
-        backpropFlash: this.backpropFlash,
-        backpropMode: this.backpropMode,
-        time: timeSec
+        evalStats,
+        stepHistory: this.stepHistory,
+        viewMode: this.lossView
       });
-
-      // 3. Render SSR Loss Landscape (when open)
-      if (this.showLossPanel) {
-        this.lossRenderer.render({
-          points: this.points,
-          params: this.displayParams,
-          actType: this.actType,
-          selectedParam: this.selectedParam,
-          evalStats,
-          stepHistory: this.stepHistory,
-          viewMode: this.lossView
-        });
-      }
-
-      // 4. Render SSR History Sparkline
-      this._renderSparkline();
     }
 
-    _renderSparkline() {
-      const ctx = this.sparkCtx;
-      if (!ctx || !this.sparkW) return;
-      const w = this.sparkW;
-      const h = this.sparkH;
-
-      ctx.save();
-      ctx.scale(this.sparkDpr, this.sparkDpr);
-      ctx.clearRect(0, 0, w, h);
-
-      if (this.stepHistory.length < 2) {
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.6)';
-        ctx.font = '500 11px "SF Mono", "JetBrains Mono", Menlo, monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('Click "Step Backprop" to plot SSR descent', w * 0.5, h * 0.5);
-        ctx.restore();
-        return;
-      }
-
-      let maxS = 0.2;
-      for (const s of this.stepHistory) if (s.ssr > maxS) maxS = s.ssr;
-      const n = this.stepHistory.length;
-      const tx = (i) => 10 + (i / (n - 1)) * (w - 20);
-      const ty = (sv) => h - 10 - (Math.min(maxS, sv) / maxS) * (h - 20);
-
-      ctx.strokeStyle = '#ec4899';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      this.stepHistory.forEach((s, i) => (i === 0 ? ctx.moveTo(tx(i), ty(s.ssr)) : ctx.lineTo(tx(i), ty(s.ssr))));
-      ctx.stroke();
-
-      for (let i = 0; i < n; i++) {
-        ctx.fillStyle = i === n - 1 ? '#34d399' : '#f9a8d4';
-        ctx.beginPath();
-        ctx.arc(tx(i), ty(this.stepHistory[i].ssr), i === n - 1 ? 3.5 : 2.1, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
+    // 4. Render SSR History Sparkline
+    this._renderSparkline();
   }
+
+  _renderSparkline() {
+    const ctx = this.sparkCtx;
+    if (!ctx || !this.sparkW) return;
+    const w = this.sparkW;
+    const h = this.sparkH;
+
+    ctx.save();
+    ctx.scale(this.sparkDpr, this.sparkDpr);
+    ctx.clearRect(0, 0, w, h);
+
+    if (this.stepHistory.length < 2) {
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.6)';
+      ctx.font = '500 11px "SF Mono", "JetBrains Mono", Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Click "Step Backprop" to plot SSR descent', w * 0.5, h * 0.5);
+      ctx.restore();
+      return;
+    }
+
+    let maxS = 0.2;
+    for (const s of this.stepHistory) if (s.ssr > maxS) maxS = s.ssr;
+    const n = this.stepHistory.length;
+    const tx = (i) => 10 + (i / (n - 1)) * (w - 20);
+    const ty = (sv) => h - 10 - (Math.min(maxS, sv) / maxS) * (h - 20);
+
+    ctx.strokeStyle = '#ec4899';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    this.stepHistory.forEach((s, i) => (i === 0 ? ctx.moveTo(tx(i), ty(s.ssr)) : ctx.lineTo(tx(i), ty(s.ssr))));
+    ctx.stroke();
+
+    for (let i = 0; i < n; i++) {
+      ctx.fillStyle = i === n - 1 ? '#34d399' : '#f9a8d4';
+      ctx.beginPath();
+      ctx.arc(tx(i), ty(this.stepHistory[i].ssr), i === n - 1 ? 3.5 : 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}

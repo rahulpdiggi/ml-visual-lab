@@ -1,5 +1,7 @@
 // High-DPI 2D Manim-inspired Canvas Renderer for Data, Regression Line, Residuals, Error Squares & Anatomy
 
+import { getCanvasPalette } from './theme.js';
+
 export class Scatter2DRenderer {
   constructor(canvas, callbacks = {}) {
     this.canvas = canvas;
@@ -261,11 +263,13 @@ export class Scatter2DRenderer {
       time = 0
     } = state;
 
+    const pal = getCanvasPalette();
+
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
 
-    // Pure deep space obsidian canvas background matching Manim screenshots
-    ctx.fillStyle = '#030407';
+    // Canvas background (Deep obsidian in Dark Mode, crisp drafting paper in Light Mode)
+    ctx.fillStyle = pal.canvasBg;
     ctx.fillRect(0, 0, this.width, this.height);
 
     // Subtle atmospheric radial vignette behind plot center
@@ -278,13 +282,13 @@ export class Scatter2DRenderer {
       plot.y + plot.h * 0.48,
       Math.max(plot.w, plot.h) * 0.72
     );
-    bgGlow.addColorStop(0, 'rgba(38, 56, 112, 0.10)');
-    bgGlow.addColorStop(1, 'rgba(3, 4, 7, 0)');
+    bgGlow.addColorStop(0, pal.vignetteInner);
+    bgGlow.addColorStop(1, pal.vignetteOuter);
     ctx.fillStyle = bgGlow;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // 1. Subtle coordinate grid & crisp Manim-style axes
-    this._drawAxes(ctx, dataset, xDomain, yDomain, plot);
+    // 1. Subtle coordinate grid & crisp axes
+    this._drawAxes(ctx, dataset, xDomain, yDomain, plot, pal);
 
     // Clip inner geometric elements cleanly to expanded plot region
     ctx.save();
@@ -361,11 +365,11 @@ export class Scatter2DRenderer {
     // 8. Main Regression Line (smoothly shifts from Electric Blue -> Radiant Gold near OLS optimum!)
     if (lineAlpha > 0.01) {
       const optimality = this._computeOptimalityFactor(evalStats.mse, ols.mse);
-      const lineColor = lerpColor('#2e7cf6', '#f5b65b', optimality);
+      const lineColor = lerpColor(pal.lineExplore, pal.lineOptimum, optimality);
       const glowColor =
         optimality > 0.5
           ? `rgba(245, 182, 91, ${(0.18 + 0.22 * optimality).toFixed(3)})`
-          : `rgba(46, 124, 246, 0.22)`;
+          : `rgba(46, 124, 246, 0.18)`;
 
       this._drawLine(ctx, m, b, xDomain, yDomain, {
         alpha: lineAlpha,
@@ -378,8 +382,8 @@ export class Scatter2DRenderer {
 
     ctx.restore(); // End clip
 
-    // 9. Glowing White-Indigo Data Points (Screenshot 1-3 signature look!)
-    this._drawDataPoints(ctx, points, xDomain, yDomain, featuredIndices, time);
+    // 9. Glowing Data Points
+    this._drawDataPoints(ctx, points, xDomain, yDomain, featuredIndices, pal);
 
     // 10. Hovered Point Floating Inspector Tooltip
     if (this.hoveredPointIndex !== -1 && this.hoveredPointIndex < points.length) {
@@ -390,7 +394,8 @@ export class Scatter2DRenderer {
         dataset,
         xDomain,
         yDomain,
-        lineAlpha > 0.2
+        lineAlpha > 0.2,
+        pal
       );
     }
 
@@ -441,489 +446,496 @@ export class Scatter2DRenderer {
     return set;
   }
 
-  _drawAxes(ctx, dataset, xDomain, yDomain, plot) {
-    ctx.save();
+    _drawAxes(ctx, dataset, xDomain, yDomain, plot, pal) {
+      ctx.save();
 
-    // Faint interior grid lines
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
-    ctx.lineWidth = 1;
-    for (const xt of dataset.xTicks) {
-      if (xt === xDomain[0]) continue;
-      const sx = this.toScreenX(xt, xDomain);
+      // Faint interior grid lines
+      ctx.strokeStyle = pal.gridStroke;
+      ctx.lineWidth = 1;
+      for (const xt of dataset.xTicks) {
+        if (xt === xDomain[0]) continue;
+        const sx = this.toScreenX(xt, xDomain);
+        ctx.beginPath();
+        ctx.moveTo(sx, plot.y);
+        ctx.lineTo(sx, plot.y + plot.h);
+        ctx.stroke();
+      }
+      for (const yt of dataset.yTicks) {
+        const sy = this.toScreenY(yt, yDomain);
+        ctx.beginPath();
+        ctx.moveTo(plot.x, sy);
+        ctx.lineTo(plot.x + plot.w, sy);
+        ctx.stroke();
+      }
+
+      // Main L-axes
+      ctx.strokeStyle = pal.axisStroke;
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
-      ctx.moveTo(sx, plot.y);
-      ctx.lineTo(sx, plot.y + plot.h);
+      // Y-axis
+      ctx.moveTo(plot.x, plot.y - 6);
+      ctx.lineTo(plot.x, plot.y + plot.h + 6);
+      // X-axis
+      ctx.moveTo(plot.x - 4, plot.y + plot.h);
+      ctx.lineTo(plot.x + plot.w + 8, plot.y + plot.h);
       ctx.stroke();
-    }
-    for (const yt of dataset.yTicks) {
-      const sy = this.toScreenY(yt, yDomain);
-      ctx.beginPath();
-      ctx.moveTo(plot.x, sy);
-      ctx.lineTo(plot.x + plot.w, sy);
-      ctx.stroke();
-    }
 
-    // Main L-axes matching Manim clean thin grey lines
-    ctx.strokeStyle = 'rgba(203, 213, 225, 0.42)';
-    ctx.lineWidth = 1.25;
-    ctx.beginPath();
-    // Y-axis
-    ctx.moveTo(plot.x, plot.y - 6);
-    ctx.lineTo(plot.x, plot.y + plot.h + 6);
-    // X-axis
-    ctx.moveTo(plot.x - 4, plot.y + plot.h);
-    ctx.lineTo(plot.x + plot.w + 8, plot.y + plot.h);
-    ctx.stroke();
+      // X ticks & numbers
+      ctx.fillStyle = pal.tickText;
+      ctx.font = '500 12px "SF Mono", "JetBrains Mono", Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
 
-    // X ticks & numbers
-    ctx.fillStyle = 'rgba(203, 213, 225, 0.78)';
-    ctx.font = '500 12px "SF Mono", "JetBrains Mono", Menlo, monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
+      for (const xt of dataset.xTicks) {
+        const sx = this.toScreenX(xt, xDomain);
+        ctx.strokeStyle = pal.axisStroke;
+        ctx.beginPath();
+        ctx.moveTo(sx, plot.y + plot.h - 4);
+        ctx.lineTo(sx, plot.y + plot.h + 4);
+        ctx.stroke();
+        ctx.fillText(String(xt), sx, plot.y + plot.h + 10);
+      }
 
-    for (const xt of dataset.xTicks) {
-      const sx = this.toScreenX(xt, xDomain);
-      ctx.strokeStyle = 'rgba(203, 213, 225, 0.42)';
-      ctx.beginPath();
-      ctx.moveTo(sx, plot.y + plot.h - 4);
-      ctx.lineTo(sx, plot.y + plot.h + 4);
-      ctx.stroke();
-      ctx.fillText(String(xt), sx, plot.y + plot.h + 10);
-    }
+      // Y ticks & numbers
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (const yt of dataset.yTicks) {
+        const sy = this.toScreenY(yt, yDomain);
+        ctx.strokeStyle = pal.axisStroke;
+        ctx.beginPath();
+        ctx.moveTo(plot.x - 4, sy);
+        ctx.lineTo(plot.x + 5, sy);
+        ctx.stroke();
+        ctx.fillText(String(yt), plot.x - 10, sy);
+      }
 
-    // Y ticks & numbers
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    for (const yt of dataset.yTicks) {
-      const sy = this.toScreenY(yt, yDomain);
-      ctx.strokeStyle = 'rgba(203, 213, 225, 0.42)';
-      ctx.beginPath();
-      ctx.moveTo(plot.x - 4, sy);
-      ctx.lineTo(plot.x + 5, sy);
-      ctx.stroke();
-      ctx.fillText(String(yt), plot.x - 10, sy);
-    }
+      // Axis Titles
+      ctx.fillStyle = pal.axisTitle;
+      ctx.font = '500 15px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(dataset.xLabel, plot.x + plot.w * 0.5, this.height - 10);
 
-    // Axis Titles (Clean Manim typography)
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
-    ctx.font = '500 15px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.fillText(dataset.xLabel, plot.x + plot.w * 0.5, this.height - 10);
+      ctx.save();
+      ctx.translate(18, plot.y + plot.h * 0.5);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(dataset.yLabel, 0, 0);
+      ctx.restore();
 
-    ctx.save();
-    ctx.translate(18, plot.y + plot.h * 0.5);
-    ctx.rotate(-Math.PI / 2);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    ctx.fillText(dataset.yLabel, 0, 0);
-    ctx.restore();
-
-    ctx.restore();
-  }
-
-  _drawLine(ctx, m, b, xDomain, yDomain, opts) {
-    const x0 = xDomain[0] - 0.15;
-    const x1 = xDomain[1] + 0.25;
-    const sx0 = this.toScreenX(x0, xDomain);
-    const sy0 = this.toScreenY(m * x0 + b, yDomain);
-    const sx1 = this.toScreenX(x1, xDomain);
-    const sy1 = this.toScreenY(m * x1 + b, yDomain);
-
-    ctx.save();
-    ctx.globalAlpha = opts.alpha;
-    ctx.lineCap = 'round';
-
-    if (opts.dashed) {
-      ctx.setLineDash([6, 6]);
+      ctx.restore();
     }
 
-    // Soft outer glow stroke (Manim golden/blue bloom)
-    if (opts.glowColor && opts.glowColor !== 'transparent') {
-      ctx.strokeStyle = opts.glowColor;
-      ctx.lineWidth = opts.width * 4.2;
-      ctx.beginPath();
-      ctx.moveTo(sx0, sy0);
-      ctx.lineTo(sx1, sy1);
-      ctx.stroke();
+    _drawLine(ctx, m, b, xDomain, yDomain, opts) {
+      const x0 = xDomain[0] - 0.15;
+      const x1 = xDomain[1] + 0.25;
+      const sx0 = this.toScreenX(x0, xDomain);
+      const sy0 = this.toScreenY(m * x0 + b, yDomain);
+      const sx1 = this.toScreenX(x1, xDomain);
+      const sy1 = this.toScreenY(m * x1 + b, yDomain);
 
-      ctx.lineWidth = opts.width * 2.1;
-      ctx.beginPath();
-      ctx.moveTo(sx0, sy0);
-      ctx.lineTo(sx1, sy1);
-      ctx.stroke();
-    }
+      ctx.save();
+      ctx.globalAlpha = opts.alpha;
+      ctx.lineCap = 'round';
 
-    // Crisp core stroke
-    ctx.strokeStyle = opts.color;
-    ctx.lineWidth = opts.width;
-    ctx.beginPath();
-    ctx.moveTo(sx0, sy0);
-    ctx.lineTo(sx1, sy1);
-    ctx.stroke();
+      if (opts.dashed) {
+        ctx.setLineDash([6, 6]);
+      }
 
-    ctx.restore();
-  }
-
-  _drawResiduals(ctx, residuals, xDomain, yDomain, alpha, featuredIndices, showBadges) {
-    ctx.save();
-    for (let i = 0; i < residuals.length; i++) {
-      const r = residuals[i];
-      const sx = this.toScreenX(r.x, xDomain);
-      const syPoint = this.toScreenY(r.y, yDomain);
-      const syHat = this.toScreenY(r.yHat, yDomain);
-      // Animate residual length growing smoothly from point to line
-      const syEnd = syPoint + (syHat - syPoint) * Math.min(1, alpha * 1.15);
-
-      const isPos = r.err >= 0;
-      const isFeatured = featuredIndices.has(i);
-      const baseColor = isPos ? '245, 166, 56' : '107, 163, 255';
-
-      ctx.strokeStyle = `rgba(${baseColor}, ${((isFeatured ? 0.95 : 0.42) * alpha).toFixed(3)})`;
-      ctx.lineWidth = isFeatured ? 2.4 : 1.25;
-      ctx.beginPath();
-      ctx.moveTo(sx, syPoint);
-      ctx.lineTo(sx, syEnd);
-      ctx.stroke();
-
-      if (showBadges && isFeatured && Math.abs(r.err) > 0.6) {
-        const midY = (syPoint + syHat) * 0.5;
-        const signStr = r.err >= 0 ? `+${r.err.toFixed(1)}` : `−${Math.abs(r.err).toFixed(1)}`;
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.font = '600 13px "SF Mono", "JetBrains Mono", Menlo, monospace';
-        const textW = ctx.measureText(signStr).width;
-        const offsetX = isPos ? -textW - 14 : 10;
-        ctx.fillStyle = 'rgba(8, 11, 18, 0.85)';
-        roundRect(ctx, sx + offsetX - 5, midY - 11, textW + 10, 22, 5);
-        ctx.fill();
-        ctx.strokeStyle = `rgba(${baseColor}, 0.55)`;
-        ctx.lineWidth = 1;
+      // Soft outer glow stroke (Manim golden/blue bloom)
+      if (opts.glowColor && opts.glowColor !== 'transparent') {
+        ctx.strokeStyle = opts.glowColor;
+        ctx.lineWidth = opts.width * 4.2;
+        ctx.beginPath();
+        ctx.moveTo(sx0, sy0);
+        ctx.lineTo(sx1, sy1);
         ctx.stroke();
 
-        ctx.fillStyle = isPos ? '#fbbf24' : '#7dd3fc';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(signStr, sx + offsetX, midY);
-        ctx.restore();
+        ctx.lineWidth = opts.width * 2.1;
+        ctx.beginPath();
+        ctx.moveTo(sx0, sy0);
+        ctx.lineTo(sx1, sy1);
+        ctx.stroke();
       }
+
+      // Crisp core stroke
+      ctx.strokeStyle = opts.color;
+      ctx.lineWidth = opts.width;
+      ctx.beginPath();
+      ctx.moveTo(sx0, sy0);
+      ctx.lineTo(sx1, sy1);
+      ctx.stroke();
+
+      ctx.restore();
     }
-    ctx.restore();
-  }
 
-  _drawErrorSquares(ctx, residuals, xDomain, yDomain, alpha, featuredIndices, showAllFill) {
-    ctx.save();
-    for (let i = 0; i < residuals.length; i++) {
-      const r = residuals[i];
-      const isFeatured = featuredIndices.has(i);
-      if (!showAllFill && !isFeatured) continue;
+    _drawResiduals(ctx, residuals, xDomain, yDomain, alpha, featuredIndices, showBadges) {
+      ctx.save();
+      for (let i = 0; i < residuals.length; i++) {
+        const r = residuals[i];
+        const sx = this.toScreenX(r.x, xDomain);
+        const syPoint = this.toScreenY(r.y, yDomain);
+        const syHat = this.toScreenY(r.yHat, yDomain);
+        // Animate residual length growing smoothly from point to line
+        const syEnd = syPoint + (syHat - syPoint) * Math.min(1, alpha * 1.15);
 
-      const sx = this.toScreenX(r.x, xDomain);
-      const syPoint = this.toScreenY(r.y, yDomain);
-      const syHat = this.toScreenY(r.yHat, yDomain);
-      const side = Math.abs(syHat - syPoint) * alpha;
-      if (side < 1.5) continue;
+        const isPos = r.err >= 0;
+        const isFeatured = featuredIndices.has(i);
+        const baseColor = isPos ? '245, 166, 56' : '107, 163, 255';
 
-      const isPos = r.err >= 0;
-      const rgb = isPos ? '245, 166, 56' : '96, 165, 250';
-      const topY = Math.min(syPoint, syHat);
-      // Extend square to the right cleanly (like Screenshot 3!), flipping left only near right edge
+        ctx.strokeStyle = `rgba(${baseColor}, ${((isFeatured ? 0.95 : 0.42) * alpha).toFixed(3)})`;
+        ctx.lineWidth = isFeatured ? 2.4 : 1.25;
+        ctx.beginPath();
+        ctx.moveTo(sx, syPoint);
+        ctx.lineTo(sx, syEnd);
+        ctx.stroke();
+
+        if (showBadges && isFeatured && Math.abs(r.err) > 0.6) {
+          const midY = (syPoint + syHat) * 0.5;
+          const signStr = r.err >= 0 ? `+${r.err.toFixed(1)}` : `−${Math.abs(r.err).toFixed(1)}`;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = '600 13px "SF Mono", "JetBrains Mono", Menlo, monospace';
+          const textW = ctx.measureText(signStr).width;
+          const offsetX = isPos ? -textW - 14 : 10;
+          ctx.fillStyle = 'rgba(8, 11, 18, 0.85)';
+          roundRect(ctx, sx + offsetX - 5, midY - 11, textW + 10, 22, 5);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(${baseColor}, 0.55)`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.fillStyle = isPos ? '#fbbf24' : '#7dd3fc';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(signStr, sx + offsetX, midY);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawErrorSquares(ctx, residuals, xDomain, yDomain, alpha, featuredIndices, showAllFill) {
+      ctx.save();
+      for (let i = 0; i < residuals.length; i++) {
+        const r = residuals[i];
+        const isFeatured = featuredIndices.has(i);
+        if (!showAllFill && !isFeatured) continue;
+
+        const sx = this.toScreenX(r.x, xDomain);
+        const syPoint = this.toScreenY(r.y, yDomain);
+        const syHat = this.toScreenY(r.yHat, yDomain);
+        const side = Math.abs(syHat - syPoint) * alpha;
+        if (side < 1.5) continue;
+
+        const isPos = r.err >= 0;
+        const rgb = isPos ? '245, 166, 56' : '96, 165, 250';
+        const topY = Math.min(syPoint, syHat);
+        // Extend square to the right cleanly (like Screenshot 3!), flipping left only near right edge
+        const plot = this.getPlotRect();
+        const dir = sx + side > plot.x + plot.w + 8 ? -1 : 1;
+        const leftX = dir === 1 ? sx : sx - side;
+
+        const fillOpacity = isFeatured ? 0.28 : 0.085;
+        const strokeOpacity = isFeatured ? 0.82 : 0.24;
+
+        ctx.fillStyle = `rgba(${rgb}, ${(fillOpacity * alpha).toFixed(3)})`;
+        ctx.fillRect(leftX, topY, side, side);
+
+        ctx.strokeStyle = `rgba(${rgb}, ${(strokeOpacity * alpha).toFixed(3)})`;
+        ctx.lineWidth = isFeatured ? 1.6 : 0.9;
+        ctx.strokeRect(leftX, topY, side, side);
+
+        // Show live squared area inside featured squares when roomy enough
+        if (isFeatured && side > 34 && alpha > 0.65) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = isPos ? '#fde68a' : '#bae6fd';
+          ctx.font = '600 11.5px "SF Mono", "JetBrains Mono", Menlo, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${r.sq.toFixed(0)}`, leftX + side * 0.5, topY + side * 0.5);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawLineAnatomy(ctx, m, b, xDomain, yDomain, alpha, time) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // 1. Intercept (b) glowing magenta marker at x = 0
+      const sx0 = this.toScreenX(0, xDomain);
+      const syB = this.toScreenY(b, yDomain);
+      const pulse = 1 + 0.16 * Math.sin(time * 3.2);
+
+      const bGlow = ctx.createRadialGradient(sx0, syB, 2, sx0, syB, 20 * pulse);
+      bGlow.addColorStop(0, 'rgba(236, 72, 153, 0.75)');
+      bGlow.addColorStop(1, 'rgba(236, 72, 153, 0)');
+      ctx.fillStyle = bGlow;
+      ctx.beginPath();
+      ctx.arc(sx0, syB, 20 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#f472b6';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sx0, syB, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Intercept badge
+      const bLabel = `b = ${b.toFixed(1)}`;
+      ctx.font = '600 12px "SF Mono", "JetBrains Mono", Menlo, monospace';
+      const bw = ctx.measureText(bLabel).width + 14;
+      ctx.fillStyle = 'rgba(24, 10, 24, 0.9)';
+      roundRect(ctx, sx0 + 12, syB - 13, bw, 24, 6);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(236, 72, 153, 0.7)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#f9a8d4';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(bLabel, sx0 + 19, syB - 1);
+
+      // 2. Slope (m = Rise / Run) right triangle from x = 3.0 to x = 4.5 (or 1 unit step: x = 3 to 4)
+      const xStart = Math.max(xDomain[0] + 1.8, (xDomain[0] + xDomain[1]) * 0.34);
+      const xEnd = xStart + 1.0; // Exact 1-unit run so Δy literally equals m!
+      const yStart = m * xStart + b;
+      const yEnd = m * xEnd + b;
+
+      const px1 = this.toScreenX(xStart, xDomain);
+      const py1 = this.toScreenY(yStart, yDomain);
+      const px2 = this.toScreenX(xEnd, xDomain);
+      const py2 = this.toScreenY(yEnd, yDomain);
+
+      // Subtle shaded triangle interior
+      ctx.fillStyle = 'rgba(139, 124, 248, 0.14)';
+      ctx.beginPath();
+      ctx.moveTo(px1, py1);
+      ctx.lineTo(px2, py1);
+      ctx.lineTo(px2, py2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Horizontal Run segment (Δx = 1)
+      ctx.strokeStyle = 'rgba(167, 139, 250, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(px1, py1);
+      ctx.lineTo(px2, py1);
+      ctx.stroke();
+
+      // Vertical Rise segment (Δy = m)
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#a78bfa';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(px2, py1);
+      ctx.lineTo(px2, py2);
+      ctx.stroke();
+
+      // Labels for Run and Rise
+      ctx.fillStyle = getCanvasPalette().isLight ? '#6d28d9' : '#ddd6fe';
+      ctx.font = '600 11.5px "SF Mono", "JetBrains Mono", Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = m >= 0 ? 'top' : 'bottom';
+      ctx.fillText('Δx = +1', (px1 + px2) * 0.5, py1 + (m >= 0 ? 6 : -6));
+
+      const mText = `Δy = m = ${m >= 0 ? '+' : ''}${m.toFixed(2)}`;
+      const mw = ctx.measureText(mText).width + 14;
+      const midRiseY = (py1 + py2) * 0.5;
+      ctx.fillStyle = 'rgba(17, 14, 34, 0.9)';
+      roundRect(ctx, px2 + 10, midRiseY - 12, mw, 24, 6);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(139, 124, 248, 0.7)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#c4b5fd';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(mText, px2 + 17, midRiseY);
+
+      ctx.restore();
+    }
+
+    _drawPredictionRay(ctx, m, b, predictX, xDomain, yDomain, dataset, alpha, time) {
       const plot = this.getPlotRect();
-      const dir = sx + side > plot.x + plot.w + 8 ? -1 : 1;
-      const leftX = dir === 1 ? sx : sx - side;
+      const yHat = m * predictX + b;
+      const sx = this.toScreenX(predictX, xDomain);
+      const sy = this.toScreenY(yHat, yDomain);
+      const axisY = plot.y + plot.h;
 
-      const fillOpacity = isFeatured ? 0.28 : 0.085;
-      const strokeOpacity = isFeatured ? 0.82 : 0.24;
+      ctx.save();
+      ctx.globalAlpha = alpha;
 
-      ctx.fillStyle = `rgba(${rgb}, ${(fillOpacity * alpha).toFixed(3)})`;
-      ctx.fillRect(leftX, topY, side, side);
+      // Vertical ray from x-axis to line
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(sx, axisY);
+      ctx.lineTo(sx, sy);
+      // Horizontal ray from line to y-axis
+      ctx.lineTo(plot.x, sy);
+      ctx.stroke();
+      ctx.setLineDash([]);
 
-      ctx.strokeStyle = `rgba(${rgb}, ${(strokeOpacity * alpha).toFixed(3)})`;
-      ctx.lineWidth = isFeatured ? 1.6 : 0.9;
-      ctx.strokeRect(leftX, topY, side, side);
+      // Glowing target ring on the prediction point
+      const pulse = 1 + 0.15 * Math.sin(time * 4);
+      const ring = ctx.createRadialGradient(sx, sy, 2, sx, sy, 18 * pulse);
+      ring.addColorStop(0, 'rgba(56, 189, 248, 0.85)');
+      ring.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = ring;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 18 * pulse, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Show live squared area inside featured squares when roomy enough
-      if (isFeatured && side > 34 && alpha > 0.65) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Prediction callout pill
+      const label = `x = ${predictX.toFixed(1)} ${dataset.xUnit} → ŷ = ${yHat.toFixed(1)} ${dataset.yUnit}`;
+      ctx.font = '600 12px "SF Mono", "JetBrains Mono", Menlo, monospace';
+      const tw = ctx.measureText(label).width + 18;
+      const pillX = Math.min(plot.x + plot.w - tw - 4, Math.max(plot.x + 8, sx - tw * 0.5));
+      const pillY = Math.max(plot.y + 8, sy - 38);
+
+      ctx.fillStyle = 'rgba(8, 20, 34, 0.92)';
+      roundRect(ctx, pillX, pillY, tw, 26, 7);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#e0f2fe';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, pillX + 9, pillY + 13);
+
+      ctx.restore();
+    }
+
+      _drawDataPoints(ctx, points, xDomain, yDomain, featuredIndices, pal) {
         ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = isPos ? '#fde68a' : '#bae6fd';
-        ctx.font = '600 11.5px "SF Mono", "JetBrains Mono", Menlo, monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`${r.sq.toFixed(0)}`, leftX + side * 0.5, topY + side * 0.5);
-        ctx.restore();
-      }
-    }
-    ctx.restore();
-  }
+        for (let i = 0; i < points.length; i++) {
+          const p = points[i];
+          const sx = this.toScreenX(p.x, xDomain);
+          const sy = this.toScreenY(p.y, yDomain);
+          const isHovered = i === this.hoveredPointIndex;
+          const isFeatured = featuredIndices.has(i);
 
-  _drawLineAnatomy(ctx, m, b, xDomain, yDomain, alpha, time) {
-    ctx.save();
-    ctx.globalAlpha = alpha;
+          const haloRadius = isHovered ? 22 : isFeatured ? 18 : 15;
+          const grad = ctx.createRadialGradient(sx, sy, 1.5, sx, sy, haloRadius);
+            if (pal.isLight) {
+              grad.addColorStop(0, isHovered ? 'rgba(99, 102, 241, 0.45)' : 'rgba(99, 102, 241, 0.28)');
+              grad.addColorStop(1, 'rgba(99, 102, 241, 0)');
+            } else if (isHovered) {
+              grad.addColorStop(0, 'rgba(199, 210, 254, 0.85)');
+              grad.addColorStop(0.35, 'rgba(129, 140, 248, 0.42)');
+              grad.addColorStop(1, 'rgba(99, 102, 241, 0)');
+            } else {
+              grad.addColorStop(0, 'rgba(165, 180, 252, 0.55)');
+              grad.addColorStop(0.38, 'rgba(99, 115, 215, 0.22)');
+              grad.addColorStop(1, 'rgba(67, 78, 165, 0)');
+            }
 
-    // 1. Intercept (b) glowing magenta marker at x = 0
-    const sx0 = this.toScreenX(0, xDomain);
-    const syB = this.toScreenY(b, yDomain);
-    const pulse = 1 + 0.16 * Math.sin(time * 3.2);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(sx, sy, haloRadius, 0, Math.PI * 2);
+            ctx.fill();
 
-    const bGlow = ctx.createRadialGradient(sx0, syB, 2, sx0, syB, 20 * pulse);
-    bGlow.addColorStop(0, 'rgba(236, 72, 153, 0.75)');
-    bGlow.addColorStop(1, 'rgba(236, 72, 153, 0)');
-    ctx.fillStyle = bGlow;
-    ctx.beginPath();
-    ctx.arc(sx0, syB, 20 * pulse, 0, Math.PI * 2);
-    ctx.fill();
+            // Core dot
+            ctx.fillStyle = pal.pointCore;
+            ctx.beginPath();
+            ctx.arc(sx, sy, isHovered ? 5.2 : 4.2, 0, Math.PI * 2);
+            ctx.fill();
+            if (pal.pointRing) {
+              ctx.strokeStyle = pal.pointRing;
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
 
-    ctx.fillStyle = '#f472b6';
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(sx0, syB, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+          _drawHoverTooltip(ctx, point, residual, dataset, xDomain, yDomain, showModelStats, pal) {
+            const sx = this.toScreenX(point.x, xDomain);
+            const sy = this.toScreenY(point.y, yDomain);
+            const lines = [`Actual: (${point.x.toFixed(2)} ${dataset.xUnit}, ${point.y.toFixed(1)} ${dataset.yUnit})`];
+            if (showModelStats && residual) {
+              const errSign = residual.err >= 0 ? '+' : '−';
+              lines.push(`Predicted ŷ: ${residual.yHat.toFixed(1)}  |  Error: ${errSign}${Math.abs(residual.err).toFixed(1)}`);
+              lines.push(`Squared Error e²: ${residual.sq.toFixed(1)}`);
+            }
 
-    // Intercept badge
-    const bLabel = `b = ${b.toFixed(1)}`;
-    ctx.font = '600 12px "SF Mono", "JetBrains Mono", Menlo, monospace';
-    const bw = ctx.measureText(bLabel).width + 14;
-    ctx.fillStyle = 'rgba(24, 10, 24, 0.9)';
-    roundRect(ctx, sx0 + 12, syB - 13, bw, 24, 6);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(236, 72, 153, 0.7)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    ctx.fillStyle = '#f9a8d4';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(bLabel, sx0 + 19, syB - 1);
+            ctx.save();
+            ctx.font = '500 11.5px "SF Mono", "JetBrains Mono", Menlo, monospace';
+            let maxW = 0;
+            for (const l of lines) {
+              maxW = Math.max(maxW, ctx.measureText(l).width);
+            }
+            const boxW = maxW + 20;
+            const boxH = lines.length * 18 + 12;
 
-    // 2. Slope (m = Rise / Run) right triangle from x = 3.0 to x = 4.5 (or 1 unit step: x = 3 to 4)
-    const xStart = Math.max(xDomain[0] + 1.8, (xDomain[0] + xDomain[1]) * 0.34);
-    const xEnd = xStart + 1.0; // Exact 1-unit run so Δy literally equals m!
-    const yStart = m * xStart + b;
-    const yEnd = m * xEnd + b;
+            let bx = sx + 14;
+            let by = sy - boxH - 10;
+            if (bx + boxW > this.width - 12) bx = sx - boxW - 14;
+            if (by < 12) by = sy + 14;
 
-    const px1 = this.toScreenX(xStart, xDomain);
-    const py1 = this.toScreenY(yStart, yDomain);
-    const px2 = this.toScreenX(xEnd, xDomain);
-    const py2 = this.toScreenY(yEnd, yDomain);
+            ctx.fillStyle = pal.tooltipBg;
+            roundRect(ctx, bx, by, boxW, boxH, 8);
+            ctx.fill();
+            ctx.strokeStyle = pal.tooltipBorder;
+            ctx.lineWidth = 1;
+            ctx.stroke();
 
-    // Subtle shaded triangle interior
-    ctx.fillStyle = 'rgba(139, 124, 248, 0.14)';
-    ctx.beginPath();
-    ctx.moveTo(px1, py1);
-    ctx.lineTo(px2, py1);
-    ctx.lineTo(px2, py2);
-    ctx.closePath();
-    ctx.fill();
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            for (let i = 0; i < lines.length; i++) {
+              ctx.fillStyle = i === 0 ? pal.tooltipPrimary : i === 1 ? pal.tooltipSecondary : (pal.isLight ? '#b45309' : '#fbbf24');
+              ctx.fillText(lines[i], bx + 10, by + 7 + i * 18);
+            }
+            ctx.restore();
+          }
+        }
 
-    // Horizontal Run segment (Δx = 1)
-    ctx.strokeStyle = 'rgba(167, 139, 250, 0.85)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(px1, py1);
-    ctx.lineTo(px2, py1);
-    ctx.stroke();
+        function roundRect(ctx, x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
 
-    // Vertical Rise segment (Δy = m)
-    ctx.setLineDash([]);
-    ctx.strokeStyle = '#a78bfa';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(px2, py1);
-    ctx.lineTo(px2, py2);
-    ctx.stroke();
+        function lerpColor(hexA, hexB, t) {
+          const c1 = hexToRgb(hexA);
+          const c2 = hexToRgb(hexB);
+          const clamped = Math.max(0, Math.min(1, t));
+          const r = Math.round(c1.r + (c2.r - c1.r) * clamped);
+          const g = Math.round(c1.g + (c2.g - c1.g) * clamped);
+          const b = Math.round(c1.b + (c2.b - c1.b) * clamped);
+          return `rgb(${r}, ${g}, ${b})`;
+        }
 
-    // Labels for Run and Rise
-    ctx.fillStyle = '#ddd6fe';
-    ctx.font = '600 11.5px "SF Mono", "JetBrains Mono", Menlo, monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = m >= 0 ? 'top' : 'bottom';
-    ctx.fillText('Δx = +1', (px1 + px2) * 0.5, py1 + (m >= 0 ? 6 : -6));
-
-    const mText = `Δy = m = ${m >= 0 ? '+' : ''}${m.toFixed(2)}`;
-    const mw = ctx.measureText(mText).width + 14;
-    const midRiseY = (py1 + py2) * 0.5;
-    ctx.fillStyle = 'rgba(17, 14, 34, 0.9)';
-    roundRect(ctx, px2 + 10, midRiseY - 12, mw, 24, 6);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(139, 124, 248, 0.7)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    ctx.fillStyle = '#c4b5fd';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(mText, px2 + 17, midRiseY);
-
-    ctx.restore();
-  }
-
-  _drawPredictionRay(ctx, m, b, predictX, xDomain, yDomain, dataset, alpha, time) {
-    const plot = this.getPlotRect();
-    const yHat = m * predictX + b;
-    const sx = this.toScreenX(predictX, xDomain);
-    const sy = this.toScreenY(yHat, yDomain);
-    const axisY = plot.y + plot.h;
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-
-    // Vertical ray from x-axis to line
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
-    ctx.lineWidth = 1.8;
-    ctx.setLineDash([5, 5]);
-    ctx.beginPath();
-    ctx.moveTo(sx, axisY);
-    ctx.lineTo(sx, sy);
-    // Horizontal ray from line to y-axis
-    ctx.lineTo(plot.x, sy);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Glowing target ring on the prediction point
-    const pulse = 1 + 0.15 * Math.sin(time * 4);
-    const ring = ctx.createRadialGradient(sx, sy, 2, sx, sy, 18 * pulse);
-    ring.addColorStop(0, 'rgba(56, 189, 248, 0.85)');
-    ring.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    ctx.fillStyle = ring;
-    ctx.beginPath();
-    ctx.arc(sx, sy, 18 * pulse, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#38bdf8';
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Prediction callout pill
-    const label = `x = ${predictX.toFixed(1)} ${dataset.xUnit} → ŷ = ${yHat.toFixed(1)} ${dataset.yUnit}`;
-    ctx.font = '600 12px "SF Mono", "JetBrains Mono", Menlo, monospace';
-    const tw = ctx.measureText(label).width + 18;
-    const pillX = Math.min(plot.x + plot.w - tw - 4, Math.max(plot.x + 8, sx - tw * 0.5));
-    const pillY = Math.max(plot.y + 8, sy - 38);
-
-    ctx.fillStyle = 'rgba(8, 20, 34, 0.92)';
-    roundRect(ctx, pillX, pillY, tw, 26, 7);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#e0f2fe';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, pillX + 9, pillY + 13);
-
-    ctx.restore();
-  }
-
-  _drawDataPoints(ctx, points, xDomain, yDomain, featuredIndices) {
-    ctx.save();
-    for (let i = 0; i < points.length; i++) {
-      const p = points[i];
-      const sx = this.toScreenX(p.x, xDomain);
-      const sy = this.toScreenY(p.y, yDomain);
-      const isHovered = i === this.hoveredPointIndex;
-      const isFeatured = featuredIndices.has(i);
-
-      // Soft multi-stop Manim indigo-blue halo around every point (Screenshots 1-3!)
-      const haloRadius = isHovered ? 22 : isFeatured ? 18 : 15;
-      const grad = ctx.createRadialGradient(sx, sy, 1.5, sx, sy, haloRadius);
-      if (isHovered) {
-        grad.addColorStop(0, 'rgba(199, 210, 254, 0.85)');
-        grad.addColorStop(0.35, 'rgba(129, 140, 248, 0.42)');
-        grad.addColorStop(1, 'rgba(99, 102, 241, 0)');
-      } else {
-        grad.addColorStop(0, 'rgba(165, 180, 252, 0.55)');
-        grad.addColorStop(0.38, 'rgba(99, 115, 215, 0.22)');
-        grad.addColorStop(1, 'rgba(67, 78, 165, 0)');
-      }
-
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(sx, sy, haloRadius, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Pure white glowing core dot
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(sx, sy, isHovered ? 5.2 : 4.0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  _drawHoverTooltip(ctx, point, residual, dataset, xDomain, yDomain, showModelStats) {
-    const sx = this.toScreenX(point.x, xDomain);
-    const sy = this.toScreenY(point.y, yDomain);
-    const lines = [`Actual: (${point.x.toFixed(2)} ${dataset.xUnit}, ${point.y.toFixed(1)} ${dataset.yUnit})`];
-    if (showModelStats && residual) {
-      const errSign = residual.err >= 0 ? '+' : '−';
-      lines.push(`Predicted ŷ: ${residual.yHat.toFixed(1)}  |  Error: ${errSign}${Math.abs(residual.err).toFixed(1)}`);
-      lines.push(`Squared Error e²: ${residual.sq.toFixed(1)}`);
-    }
-
-    ctx.save();
-    ctx.font = '500 11.5px "SF Mono", "JetBrains Mono", Menlo, monospace';
-    let maxW = 0;
-    for (const l of lines) {
-      maxW = Math.max(maxW, ctx.measureText(l).width);
-    }
-    const boxW = maxW + 20;
-    const boxH = lines.length * 18 + 12;
-
-    let bx = sx + 14;
-    let by = sy - boxH - 10;
-    if (bx + boxW > this.width - 12) bx = sx - boxW - 14;
-    if (by < 12) by = sy + 14;
-
-    ctx.fillStyle = 'rgba(10, 14, 24, 0.94)';
-    roundRect(ctx, bx, by, boxW, boxH, 8);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    for (let i = 0; i < lines.length; i++) {
-      ctx.fillStyle = i === 0 ? '#f8fafc' : i === 1 ? '#cbd5e1' : '#fbbf24';
-      ctx.fillText(lines[i], bx + 10, by + 7 + i * 18);
-    }
-    ctx.restore();
-  }
-}
-
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-function lerpColor(hexA, hexB, t) {
-  const c1 = hexToRgb(hexA);
-  const c2 = hexToRgb(hexB);
-  const clamped = Math.max(0, Math.min(1, t));
-  const r = Math.round(c1.r + (c2.r - c1.r) * clamped);
-  const g = Math.round(c1.g + (c2.g - c1.g) * clamped);
-  const b = Math.round(c1.b + (c2.b - c1.b) * clamped);
-  return `rgb(${r}, ${g}, ${b})`;
-}
-
-function hexToRgb(hex) {
-  const clean = hex.replace('#', '');
-  const num = parseInt(clean, 16);
-  return {
-    r: (num >> 16) & 255,
-    g: (num >> 8) & 255,
-    b: num & 255
-  };
-}
+        function hexToRgb(hex) {
+          const clean = hex.replace('#', '');
+          const num = parseInt(clean, 16);
+          return {
+            r: (num >> 16) & 255,
+            g: (num >> 8) & 255,
+            b: num & 255
+          };
+        }

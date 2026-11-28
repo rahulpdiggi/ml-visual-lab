@@ -5,6 +5,7 @@ import { Scatter2DRenderer } from './scatter2d.js';
 import { LossLandscapeRenderer } from './surface3d.js';
 import { CHAPTERS } from './chapters.js';
 import { NeuralNetworkLabController } from './nn_app.js';
+import { getTheme, toggleTheme, getCanvasPalette } from './theme.js';
 
 class LinearRegressionLabApp {
   constructor() {
@@ -65,6 +66,7 @@ class LinearRegressionLabApp {
     // Instantiate Neural Network Tab Controller
     this.nnLab = new NeuralNetworkLabController();
     this._bindModuleTabSwitcher();
+    this._bindThemeToggle();
 
     // Load Chapter 1 cleanly
     this.goToChapter(0);
@@ -120,6 +122,20 @@ class LinearRegressionLabApp {
     if (window.location.hash === '#neural-networks' || window.location.hash === '#nn') {
       switchModule('nn');
     }
+  }
+
+  _bindThemeToggle() {
+    const syncBtns = (theme) => {
+      document.querySelectorAll('.js-theme-toggle').forEach((btn) => {
+        btn.textContent = theme === 'light' ? '🌙 Dark' : '☀️ Light';
+      });
+    };
+    syncBtns(getTheme());
+    document.querySelectorAll('.js-theme-toggle').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncBtns(toggleTheme());
+      });
+    });
   }
 
   _cacheDOM() {
@@ -728,7 +744,7 @@ class LinearRegressionLabApp {
       });
     } else if (ch.calloutType === 'signed_errors') {
       box.innerHTML = `
-        <div style="font-size:11.5px; font-weight:700; letter-spacing:0.08em; color:#e2e8f0;">SIGNED ERRORS (eᵢ = yᵢ − ŷᵢ)</div>
+        <div style="font-size:11.5px; font-weight:700; letter-spacing:0.08em; color:var(--text-primary);">SIGNED ERRORS (eᵢ = yᵢ − ŷᵢ)</div>
         <div class="manim-big-row">
           <span id="calPosEx" class="manim-stat-amber">+10.0</span>
           <span id="calNegEx" class="manim-stat-blue">−10.0</span>
@@ -754,7 +770,7 @@ class LinearRegressionLabApp {
       });
     } else if (ch.calloutType === 'squared_errors') {
       box.innerHTML = `
-        <div style="font-size:11.5px; font-weight:700; letter-spacing:0.08em; color:#e2e8f0;">SQUARE EACH ERROR (eᵢ²)</div>
+        <div style="font-size:11.5px; font-weight:700; letter-spacing:0.08em; color:var(--text-primary);">SQUARE EACH ERROR (eᵢ²)</div>
         <div class="manim-big-row" style="gap: 14px;">
           <span id="calSqPos" class="manim-stat-amber" style="font-size:20px;">(+10.0)² = 100</span>
           <span id="calSqNeg" class="manim-stat-blue" style="font-size:20px;">(−10.0)² = 100</span>
@@ -829,9 +845,9 @@ class LinearRegressionLabApp {
     } else if (ch.calloutType === 'sandbox') {
       box.innerHTML = `
         <div class="slider-row" style="grid-template-columns: 118px 1fr 140px;">
-          <span class="slider-label" style="color:#38bdf8;">Predict at x</span>
+          <span class="slider-label" style="color:var(--accent-cyan);">Predict at x</span>
           <input id="sliderPredictX" type="range" min="${this.dataset.xDomain[0]}" max="${this.dataset.xDomain[1]}" step="0.1" value="${this.predictX}" />
-          <span id="calPredictOut" class="slider-readout" style="color:#e0f2fe; font-weight:700;">ŷ = --</span>
+          <span id="calPredictOut" class="slider-readout" style="color:var(--text-primary); font-weight:700;">ŷ = --</span>
         </div>
         <div class="manim-caption">Use the <strong>Points: Drag / + Add / − Delete</strong> toolbar on the plot, then click <strong>Step (+1 Click)</strong> to re-fit!</div>
       `;

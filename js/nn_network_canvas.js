@@ -3,6 +3,7 @@
 // -> Sum + Final Bias -> Predicted Effectiveness, with animated Forward & Backward (Backprop) signal pulses!
 
 import { activate, forwardSingle } from './nn_math.js';
+import { getCanvasPalette } from './theme.js';
 
 export class NNArchitectureRenderer {
   constructor(canvas, callbacks = {}) {
@@ -81,6 +82,7 @@ export class NNArchitectureRenderer {
       time = 0
     } = state;
 
+    const pal = getCanvasPalette();
     const fwd = forwardSingle(probeDose, params, actType);
     this.paramHitBoxes = [];
 
@@ -90,14 +92,13 @@ export class NNArchitectureRenderer {
     const w = this.width;
     const h = this.height;
 
-    // Deep obsidian space canvas
-    ctx.fillStyle = '#030407';
+    ctx.fillStyle = pal.canvasBg;
     ctx.fillRect(0, 0, w, h);
 
     // Subtle ambient glow
     const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.6);
-    bg.addColorStop(0, 'rgba(30, 58, 138, 0.10)');
-    bg.addColorStop(1, 'rgba(3, 4, 7, 0)');
+    bg.addColorStop(0, pal.isLight ? 'rgba(59, 130, 246, 0.06)' : 'rgba(30, 58, 138, 0.10)');
+    bg.addColorStop(1, pal.vignetteOuter);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
@@ -233,20 +234,22 @@ export class NNArchitectureRenderer {
       labelTop: 'Dose',
       labelSub: '(Input x)',
       valueText: probeDose.toFixed(2),
-      borderColor: '#94a3b8',
-      valueColor: '#f8fafc'
+      borderColor: pal.isLight ? '#64748b' : '#94a3b8',
+      valueColor: pal.axisTitle,
+      pal
     });
 
-    // 4. Top & Bottom Hidden Layer Activation Boxes (with live curve + red/gold X marker!)
+    // 4. Top & Bottom Hidden Layer Activation Boxes
     this._drawActivationNode(ctx, topNode, {
       actType,
       zVal: fwd.z1,
       aVal: fwd.a1,
       weightedVal: fwd.blue,
       borderColor: '#3b82f6',
-      curveColor: '#60a5fa',
+      curveColor: pal.isLight ? '#2563eb' : '#60a5fa',
       alpha: topAlpha,
-      title: `z₁=${fwd.z1.toFixed(1)} → a₁=${fwd.a1.toFixed(2)}`
+      title: `z₁=${fwd.z1.toFixed(1)} → a₁=${fwd.a1.toFixed(2)}`,
+      pal
     });
 
     this._drawActivationNode(ctx, botNode, {
@@ -255,28 +258,29 @@ export class NNArchitectureRenderer {
       aVal: fwd.a2,
       weightedVal: fwd.orange,
       borderColor: '#f97316',
-      curveColor: '#fb923c',
+      curveColor: pal.isLight ? '#ea580c' : '#fb923c',
       alpha: botAlpha,
-      title: `z₂=${fwd.z2.toFixed(1)} → a₂=${fwd.a2.toFixed(2)}`
+      title: `z₂=${fwd.z2.toFixed(1)} → a₂=${fwd.a2.toFixed(2)}`,
+      pal
     });
 
     // 5. Summation Junction (Σ)
     ctx.save();
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = '#34d399';
+    ctx.fillStyle = pal.nodeCardBg;
+    ctx.strokeStyle = pal.isLight ? '#059669' : '#34d399';
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.arc(sumPos.x, sumPos.y, sumPos.r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#a7f3d0';
+    ctx.fillStyle = pal.isLight ? '#047857' : '#a7f3d0';
     ctx.font = '700 13px "SF Mono", Menlo, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('Σ', sumPos.x, sumPos.y + 0.5);
 
-    ctx.fillStyle = 'rgba(167, 243, 208, 0.78)';
+    ctx.fillStyle = pal.isLight ? '#065f46' : 'rgba(167, 243, 208, 0.78)';
     ctx.font = '500 10px "SF Mono", Menlo, monospace';
     ctx.fillText(`${fwd.preBiasSum.toFixed(2)}`, sumPos.x, sumPos.y + sumPos.r + 11);
     ctx.restore();
@@ -287,12 +291,13 @@ export class NNArchitectureRenderer {
       labelSub: '(Output ŷ)',
       valueText: fwd.yHat.toFixed(2),
       borderColor: '#10b981',
-      valueColor: '#34d399',
-      glow: true
+      valueColor: pal.isLight ? '#047857' : '#34d399',
+      glow: true,
+      pal
     });
 
     // Subtle footer hint
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.58)';
+    ctx.fillStyle = pal.mutedText;
     ctx.font = '500 10px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('Click any weight (×) or bias (+) pill to inspect its loss curve', 12, h - 7);
@@ -351,8 +356,10 @@ export class NNArchitectureRenderer {
   }
 
   _drawParamBadge(ctx, cfg) {
+    const pal = getCanvasPalette();
     const { key, x, y, text, color, alpha, selected, pulseGlow = 0 } = cfg;
     const isHovered = this.hoveredParam === key;
+    const textCol = pal.isLight ? '#0f172a' : (selected ? '#ffffff' : color);
 
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -369,16 +376,16 @@ export class NNArchitectureRenderer {
       ctx.shadowBlur = selected ? 10 : 6;
     }
 
-    ctx.fillStyle = selected ? 'rgba(30, 41, 68, 0.96)' : 'rgba(9, 13, 24, 0.92)';
+    ctx.fillStyle = selected ? pal.pillSelectedBg : pal.pillBg;
     roundRect(ctx, bx, by, tw, th, 5);
     ctx.fill();
 
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = selected ? '#ffffff' : color;
-    ctx.lineWidth = selected ? 1.5 : 1.0;
+    ctx.strokeStyle = selected && !pal.isLight ? '#ffffff' : color;
+    ctx.lineWidth = selected ? 1.7 : 1.1;
     ctx.stroke();
 
-    ctx.fillStyle = selected ? '#ffffff' : color;
+    ctx.fillStyle = textCol;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, x, y + 0.5);
@@ -386,12 +393,13 @@ export class NNArchitectureRenderer {
   }
 
   _drawIOBox(ctx, box, opts) {
+    const pal = opts.pal || getCanvasPalette();
     ctx.save();
     if (opts.glow) {
-      ctx.shadowColor = 'rgba(16, 185, 129, 0.35)';
-      ctx.shadowBlur = 14;
+      ctx.shadowColor = 'rgba(16, 185, 129, 0.28)';
+      ctx.shadowBlur = 12;
     }
-    ctx.fillStyle = 'rgba(13, 19, 33, 0.95)';
+    ctx.fillStyle = pal.nodeCardBg;
     roundRect(ctx, box.x, box.y, box.w, box.h, 8);
     ctx.fill();
     ctx.shadowBlur = 0;
@@ -406,22 +414,22 @@ export class NNArchitectureRenderer {
     ctx.textBaseline = 'middle';
     ctx.fillText(opts.valueText, box.x + box.w * 0.5, box.y + box.h * 0.52);
 
-    ctx.fillStyle = '#e2e8f0';
+    ctx.fillStyle = pal.axisTitle;
     ctx.font = '600 10.5px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
     ctx.fillText(opts.labelTop, box.x + box.w * 0.5, box.y - 15);
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.78)';
+    ctx.fillStyle = pal.tickText;
     ctx.font = '500 9.5px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
     ctx.fillText(opts.labelSub, box.x + box.w * 0.5, box.y - 5);
     ctx.restore();
   }
 
   _drawActivationNode(ctx, box, cfg) {
-    const { actType, zVal, aVal, borderColor, curveColor, alpha, title } = cfg;
+    const { actType, zVal, borderColor, curveColor, alpha, title, pal = getCanvasPalette() } = cfg;
     ctx.save();
     ctx.globalAlpha = alpha;
 
     // Outer node card
-    ctx.fillStyle = 'rgba(11, 16, 28, 0.96)';
+    ctx.fillStyle = pal.nodeCardBg;
     roundRect(ctx, box.x, box.y, box.w, box.h, 8);
     ctx.fill();
     ctx.strokeStyle = borderColor;
@@ -442,7 +450,7 @@ export class NNArchitectureRenderer {
     const toY = (a) => iy + ih - (Math.min(aMax, Math.max(0, a)) / aMax) * ih;
 
     // Faint origin axes inside node
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.strokeStyle = pal.axisStroke;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(toX(0), iy);
@@ -465,13 +473,13 @@ export class NNArchitectureRenderer {
     }
     ctx.stroke();
 
-    // Live operating point marker ('X' / glowing dot on activation curve at current Dose!)
+    // Live operating point marker
     const cz = Math.max(zMin, Math.min(zMax, zVal));
     const ca = activate(cz, actType);
     const mx = toX(cz);
     const my = toY(ca);
 
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+    ctx.strokeStyle = pal.isLight ? 'rgba(217, 119, 6, 0.7)' : 'rgba(251, 191, 36, 0.65)';
     ctx.lineWidth = 1;
     ctx.setLineDash([2, 2]);
     ctx.beginPath();
@@ -480,13 +488,13 @@ export class NNArchitectureRenderer {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = '#fde047';
+    ctx.fillStyle = pal.isLight ? '#d97706' : '#fde047';
     ctx.beginPath();
     ctx.arc(mx, my, 3.4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Readout caption above/below node
-    ctx.fillStyle = 'rgba(203, 213, 225, 0.85)';
+    // Readout caption below node
+    ctx.fillStyle = pal.tickText;
     ctx.font = '500 9.5px "SF Mono", "JetBrains Mono", Menlo, monospace';
     ctx.textAlign = 'center';
     ctx.fillText(title, box.x + box.w * 0.5, box.y + box.h + 11);
