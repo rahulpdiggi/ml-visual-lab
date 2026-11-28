@@ -1,0 +1,192 @@
+// Structured 8-Chapter Interactive Learning Curriculum for Linear Regression
+
+export const CHAPTERS = [
+  {
+    id: 1,
+    shortTitle: '1. Data & Goal',
+    kicker: 'CHAPTER 01 · THE INTUITION',
+    title: 'From Scattered Points to a Predictive Rule',
+    subtitle: 'Each glowing dot is one student: hours studied (x) vs. exam score (y).',
+    body: `Imagine 20 students took an exam. Looking at the scatter plot, a clear upward trend emerges: studying more hours generally leads to higher scores. Linear Regression asks: can we summarize this trend with a single straight line ŷ = mx + b to predict the score for ANY study time?`,
+    scene: {
+      lineAlpha: 0.0,
+      residualAlpha: 0.0,
+      squareAlpha: 0.0,
+      anatomyAlpha: 0.0,
+      optimalGhostAlpha: 0.0,
+      predictAlpha: 0.0,
+      highlightSignedPair: false,
+      showLandscape: true,
+      landscapeView: 'surface3d',
+      showSlices: false,
+      allowPointEdit: false,
+      presetParams: { m: 5.85, b: 44.8 }
+    },
+    calloutType: 'intro'
+  },
+  {
+    id: 2,
+    shortTitle: '2. Slope & Intercept',
+    kicker: 'CHAPTER 02 · ANATOMY OF A LINE',
+    title: 'Two Knobs Control Every Line: m and b',
+    subtitle: 'ŷ = m·x + b has just two learnable parameters.',
+    body: `• Intercept (b, magenta): Where the line crosses x = 0 — the baseline predicted score with 0 hours studied. Changing b slides the entire line up or down.\n• Slope (m, violet): Rise over Run (Δy / Δx) — how many extra points you gain per +1 hour studied. Changing m tilts the line!`,
+    scene: {
+      lineAlpha: 1.0,
+      residualAlpha: 0.0,
+      squareAlpha: 0.0,
+      anatomyAlpha: 1.0,
+      optimalGhostAlpha: 0.35,
+      predictAlpha: 0.0,
+      highlightSignedPair: false,
+      showLandscape: true,
+      landscapeView: 'surface3d',
+      showSlices: false,
+      allowPointEdit: false,
+      presetParams: { m: 4.2, b: 50.0 }
+    },
+    calloutType: 'anatomy'
+  },
+  {
+    id: 3,
+    shortTitle: '3. Signed Errors',
+    kicker: 'CHAPTER 03 · MEASURING MISTAKES',
+    title: 'Signed Errors Cancel Each Other Out',
+    subtitle: 'Residual eᵢ = yᵢ − ŷᵢ measures vertical distance from the line.',
+    body: `How do we score whether a line is good or bad? Look at the vertical error bars: points above the line have positive error (+amber), and points below have negative error (−blue). If we simply add signed errors together, +10 and −10 sum to ZERO — fooling us into thinking a bad line is perfect!`,
+    scene: {
+      lineAlpha: 1.0,
+      residualAlpha: 1.0,
+      squareAlpha: 0.0,
+      anatomyAlpha: 0.0,
+      optimalGhostAlpha: 0.0,
+      predictAlpha: 0.0,
+      highlightSignedPair: true,
+      showLandscape: true,
+      landscapeView: 'surface3d',
+      showSlices: false,
+      allowPointEdit: false,
+      presetParams: { m: 2.9, b: 55.5 }
+    },
+    calloutType: 'signed_errors'
+  },
+  {
+    id: 4,
+    shortTitle: '4. Squared Error',
+    kicker: 'CHAPTER 04 · THE COST FUNCTION (MSE)',
+    title: 'Square Each Error → Mean Squared Error',
+    subtitle: 'J(m, b) = (1/N) ∑ (yᵢ − (mxᵢ + b))²',
+    body: `Squaring every residual solves two problems at once:\n1. Every area eᵢ² ≥ 0 is positive — (+10)² = 100 and (−10)² = 100 never cancel!\n2. Large misses are penalized heavily (10² = 100 vs. 2² = 4), creating a smooth parabolic cost function with one unique minimum.`,
+    scene: {
+      lineAlpha: 1.0,
+      residualAlpha: 1.0,
+      squareAlpha: 1.0,
+      anatomyAlpha: 0.0,
+      optimalGhostAlpha: 0.0,
+      predictAlpha: 0.0,
+      highlightSignedPair: true,
+      showLandscape: true,
+      landscapeView: 'surface3d',
+      showSlices: false,
+      allowPointEdit: false,
+      presetParams: { m: 2.9, b: 55.5 }
+    },
+    calloutType: 'squared_errors'
+  },
+  {
+    id: 5,
+    shortTitle: '5. 3D Loss Bowl',
+    kicker: 'CHAPTER 05 · THE LOSS LANDSCAPE',
+    title: 'Every Line (m, b) Lives on a 3D Bowl',
+    subtitle: 'Height J is Mean Squared Error; the valley floor is the Best Fit.',
+    body: `Plot Slope (m) and Intercept (b) on the horizontal floor, and plot Mean Squared Error J(m, b) as vertical height. Every candidate line is one glowing white orb on this curved 3D bowl! Our goal in machine learning is simple: reach the golden orb at the lowest point of the valley.`,
+    scene: {
+      lineAlpha: 1.0,
+      residualAlpha: 0.85,
+      squareAlpha: 0.45,
+      anatomyAlpha: 0.0,
+      optimalGhostAlpha: 0.25,
+      predictAlpha: 0.0,
+      highlightSignedPair: false,
+      showLandscape: true,
+      landscapeView: 'surface3d',
+      showSlices: false,
+      allowPointEdit: false,
+      presetParams: { m: 1.65, b: 31.5 },
+      camera: { azimuth: -0.92, elevation: 0.56 }
+    },
+    calloutType: 'landscape'
+  },
+  {
+    id: 6,
+    shortTitle: '6. Gradients',
+    kicker: 'CHAPTER 06 · PARTIAL DERIVATIVES',
+    title: 'Feeling the Local Slope: ∂J/∂m & ∂J/∂b',
+    subtitle: 'How does the model know which direction is downhill?',
+    body: `In real ML with millions of parameters, we can't plot the whole bowl. Instead, calculus measures the local steepness right where we stand:\n• ∂J/∂m tells us how J changes if we nudge slope m.\n• ∂J/∂b tells us how J changes if we nudge intercept b.\nStepping opposite the gradient (−∇J) points steepest downhill!`,
+    scene: {
+      lineAlpha: 1.0,
+      residualAlpha: 0.75,
+      squareAlpha: 0.0,
+      anatomyAlpha: 0.0,
+      optimalGhostAlpha: 0.25,
+      predictAlpha: 0.0,
+      highlightSignedPair: false,
+      showLandscape: true,
+      landscapeView: 'slices',
+      showSlices: true,
+      allowPointEdit: false,
+      presetParams: { m: 2.1, b: 33.5 },
+      camera: { azimuth: -0.78, elevation: 0.62 }
+    },
+    calloutType: 'gradients'
+  },
+  {
+    id: 7,
+    shortTitle: '7. Gradient Descent',
+    kicker: 'CHAPTER 07 · STEP-BY-STEP OPTIMIZATION',
+    title: 'Click Step-by-Step to Discover the Best Fit!',
+    subtitle: 'm ← m − α·(∂J/∂m)   |   b ← b − α·(∂J/∂b)',
+    body: `Now YOU run the learning algorithm! Each click on "Take 1 Step" computes the exact gradients from all data points, updates m and b downhill, shrinks the error squares, and rolls the orb closer to the golden minimum. Try changing Learning Rate α to see baby steps, smooth convergence, or wild zig-zag overshooting!`,
+    scene: {
+      lineAlpha: 1.0,
+      residualAlpha: 0.9,
+      squareAlpha: 0.65,
+      anatomyAlpha: 0.0,
+      optimalGhostAlpha: 0.25,
+      predictAlpha: 0.0,
+      highlightSignedPair: false,
+      showLandscape: true,
+      landscapeView: 'surface3d',
+      showSlices: false,
+      allowPointEdit: false,
+      presetParams: { m: 1.55, b: 31.0 },
+      camera: { azimuth: -0.92, elevation: 0.58 }
+    },
+    calloutType: 'descent'
+  },
+  {
+    id: 8,
+    shortTitle: '8. Predict & Sandbox',
+    kicker: 'CHAPTER 08 · CONVERGENCE & PLAYGROUND',
+    title: 'Make Predictions & Reshape the Data Live',
+    subtitle: 'Your trained model is ready — test predictions or add outliers!',
+    body: `When ∂J/∂m ≈ 0 and ∂J/∂b ≈ 0, Gradient Descent converges to the exact golden Best-Fit Line! Slide "Predict at x" to forecast exam scores, or switch to Add / Drag Points on the scatter plot to add new data or outliers and watch the 3D Loss Bowl warp in real time.`,
+    scene: {
+      lineAlpha: 1.0,
+      residualAlpha: 0.45,
+      squareAlpha: 0.0,
+      anatomyAlpha: 0.0,
+      optimalGhostAlpha: 0.0,
+      predictAlpha: 1.0,
+      highlightSignedPair: false,
+      showLandscape: true,
+      landscapeView: 'surface3d',
+      showSlices: false,
+      allowPointEdit: true,
+      snapToOLS: true,
+      camera: { azimuth: -0.88, elevation: 0.54 }
+    },
+    calloutType: 'sandbox'
+  }
+];

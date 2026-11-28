@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ML Visual Lab · Interactive Linear Regression &amp; Neural Networks</title>
+  <meta name="description" content="Learn Linear Regression, Gradient Descent, Neural Networks, Activation Functions, and Backpropagation visually through smooth interactive 2D and 3D step-by-step simulations." />
+  <meta name="keywords" content="linear regression visualizer, gradient descent interactive, neural network visualization, backpropagation step by step, machine learning interactive tutorial, MSE 3D loss surface" />
+  <meta property="og:title" content="ML Visual Lab · Interactive Linear Regression &amp; Neural Networks" />
+  <meta property="og:description" content="Understand slope, intercept, squared error, 3D loss surfaces, gradient descent, neural network activations, and backpropagation step by step." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Unified Top Navigation Bar with Primary Module Switcher -->
+    <header class="top-nav">
+      <div class="brand-group">
+        <div class="module-switcher" role="tablist" aria-label="Machine Learning Models">
+          <button id="tabLinearBtn" class="module-tab-btn active-lr" role="tab" aria-selected="true">
+            <span>📈 Linear Regression</span>
+          </button>
+          <button id="tabNeuralBtn" class="module-tab-btn" role="tab" aria-selected="false">
+            <span>🧠 Neural Networks</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Linear Regression Header Controls -->
+      <div id="lrHeaderGroup" class="header-tab-group">
+        <nav id="chapterPills" class="chapter-pills" aria-label="Linear Regression Chapters"></nav>
+        <div class="nav-controls-right">
+          <select id="datasetSelect" class="select-control" title="Choose Dataset">
+            <option value="exam">Dataset: Exam Score vs. Hours</option>
+            <option value="housing">Dataset: Home Price vs. Area</option>
+            <option value="outlier">Dataset: Outlier Sensitivity</option>
+          </select>
+          <button id="btnToggle3DPanel" class="chip-toggle on" title="Show or hide the 3D MSE Loss Landscape">
+            3D Loss Bowl
+          </button>
+        </div>
+      </div>
+
+      <!-- Neural Network Header Controls -->
+      <div id="nnHeaderGroup" class="header-tab-group tab-view-hidden">
+        <nav id="nnChapterPills" class="chapter-pills" aria-label="Neural Network Chapters"></nav>
+        <div class="nav-controls-right">
+          <select id="nnDatasetSelect" class="select-control" title="Choose Drug Dose Dataset">
+            <option value="clinical_clusters">Data: Clinical Trial Clusters</option>
+            <option value="three_point">Data: 3 Classic Backprop Points</option>
+          </select>
+          <select id="nnActSelect" class="select-control" title="Choose Hidden Activation Function">
+            <option value="softplus">Activation: SoftPlus</option>
+            <option value="relu">Activation: ReLU (Bent)</option>
+            <option value="sigmoid">Activation: Sigmoid</option>
+          </select>
+          <button id="nnBtnToggleLoss" class="chip-toggle on" title="Show or hide SSR Loss Curve &amp; 3D Surface">
+            SSR Loss Curve
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===================================================================
+         TAB 1: LINEAR REGRESSION VISUAL LAB
+         =================================================================== -->
+    <div id="lrMainView" class="tab-panel-stack">
+      <main class="stage-grid">
+        <section class="canvas-card" aria-label="2D Data and Regression Model">
+          <div class="canvas-topbar">
+            <div class="equation-readout">
+              <span id="eqReadout">ŷ = <span class="val-m">2.90</span>x + <span class="val-b">55.5</span></span>
+              <span style="color: rgba(148,163,184,0.35)">|</span>
+              <span id="mseReadout">MSE J = <span class="val-j">0.0</span></span>
+              <span style="color: rgba(148,163,184,0.35)">|</span>
+              <span id="r2Readout">R² = <span class="val-r2">0.00</span></span>
+            </div>
+
+            <div class="layer-toggles">
+              <button id="toggleLine" class="chip-toggle on" title="Show Prediction Line">Line</button>
+              <button id="toggleAnatomy" class="chip-toggle" title="Show Slope Rise/Run &amp; Intercept">m &amp; b</button>
+              <button id="toggleResiduals" class="chip-toggle" title="Show Signed Vertical Residuals">Errors</button>
+              <button id="toggleSquares" class="chip-toggle" title="Show Geometric Squared Errors">Squares e²</button>
+              <button id="toggleOptimal" class="chip-toggle" title="Show True Best-Fit Reference Line">True OLS</button>
+              <button id="toggleEditPoints" class="chip-toggle" title="Add, Move, or Remove Data Points">Edit Data</button>
+            </div>
+          </div>
+
+          <div class="canvas-viewport">
+            <canvas id="scatterCanvas"></canvas>
+
+            <div id="pointEditToolbar" class="point-edit-toolbar hidden">
+              <span style="font-size: 11px; color: var(--text-muted); padding: 0 4px;">Points:</span>
+              <button id="toolDragPoint" class="chip-toggle on">Drag</button>
+              <button id="toolAddPoint" class="chip-toggle">+ Add</button>
+              <button id="toolDeletePoint" class="chip-toggle">− Delete</button>
+              <button id="btnResetDataset" class="btn-ghost-sm">Reset Data</button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="right-column">
+          <section class="story-card" aria-live="polite">
+            <div class="story-header-row">
+              <span id="storyKicker" class="story-kicker">CHAPTER 01 · THE INTUITION</span>
+              <div class="chapter-step-btns">
+                <button id="btnPrevChapter" class="btn-chapter-nav">← Prev</button>
+                <button id="btnNextChapter" class="btn-chapter-nav primary">Next Concept →</button>
+              </div>
+            </div>
+
+            <h1 id="storyTitle" class="story-title">From Scattered Points to a Predictive Rule</h1>
+            <p id="storyBody" class="story-body"></p>
+            <div id="manimCallout" class="manim-callout"></div>
+          </section>
+
+          <section id="landscapeCard" class="landscape-card" aria-label="Loss Function Landscape">
+            <div class="canvas-topbar">
+              <span style="font-size: 12px; font-weight: 600; color: #e2e8f0;">Loss Landscape J(m, b)</span>
+              <div class="layer-toggles">
+                <button id="viewSurface3D" class="chip-toggle on">3D Bowl</button>
+                <button id="viewContour2D" class="chip-toggle">2D Contours</button>
+                <button id="viewSlices1D" class="chip-toggle">1D ∂J Slices</button>
+                <button id="toggle3DSlices" class="chip-toggle" title="Overlay 1D cross-sections on 3D bowl">Cross-Curves</button>
+              </div>
+            </div>
+            <div class="landscape-viewport">
+              <canvas id="landscapeCanvas"></canvas>
+            </div>
+          </section>
+        </aside>
+      </main>
+
+      <footer class="control-dock">
+        <div class="dock-section">
+          <div class="dock-heading">
+            <span>Step-by-Step Gradient Descent</span>
+            <span id="stepCounterBadge" class="convergence-badge">Step 0</span>
+          </div>
+
+          <div class="gd-button-row">
+            <button id="btnStepOnce" class="btn-step-hero" title="Perform 1 step of Gradient Descent (Shortcut: S)">
+              <span>⚡ Step (+1 Click)</span>
+            </button>
+            <button id="btnStepFive" class="btn-secondary">+5 Steps</button>
+            <button id="btnAutoPlay" class="btn-secondary">▶ Auto</button>
+            <button id="btnResetGuess" class="btn-ghost-sm">Reset</button>
+            <button id="btnSnapOLS" class="btn-ghost-sm highlight">Best Fit ★</button>
+          </div>
+
+          <div id="stepArithmeticBox" class="step-Inspector-line">
+            <span>Click <strong>Step (+1 Click)</strong> to compute −∇J and descend toward minimum error.</span>
+          </div>
+        </div>
+
+        <div class="dock-section">
+          <div class="dock-heading">
+            <span>Model Parameters &amp; Learning Rate</span>
+            <div class="lr-presets-row">
+              <button id="lrSlow" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Slow α</button>
+              <button id="lrBalanced" class="btn-ghost-sm highlight" style="padding: 2px 7px; font-size: 10.5px;">Optimal α</button>
+              <button id="lrOvershoot" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Zig-Zag α</button>
+              <button id="lrDiverge" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Diverge!</button>
+              <button id="toggleScaledGD" class="chip-toggle on" style="padding: 2px 7px; font-size: 10.5px;">Scaled GD</button>
+            </div>
+          </div>
+
+          <div class="sliders-grid">
+            <div class="slider-row">
+              <label for="sliderM" class="slider-label">
+                <span class="dot-swatch" style="background: var(--accent-slope);"></span>
+                <span>Slope m</span>
+              </label>
+              <input id="sliderM" type="range" min="-2.0" max="12.0" step="0.02" value="2.90" />
+              <span id="readoutM" class="slider-readout">2.90 (∂J: 0)</span>
+            </div>
+
+            <div class="slider-row">
+              <label for="sliderB" class="slider-label">
+                <span class="dot-swatch" style="background: var(--accent-intercept);"></span>
+                <span>Intercept b</span>
+              </label>
+              <input id="sliderB" type="range" min="10.0" max="95.0" step="0.1" value="55.5" />
+              <span id="readoutB" class="slider-readout">55.5 (∂J: 0)</span>
+            </div>
+
+            <div class="slider-row">
+              <label for="sliderLR" class="slider-label">
+                <span class="dot-swatch" style="background: var(--accent-gold);"></span>
+                <span>Learn Rate α</span>
+              </label>
+              <input id="sliderLR" type="range" min="0.04" max="1.08" step="0.01" value="0.20" />
+              <span id="readoutLR" class="slider-readout">α = 0.20 (Smooth)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dock-section">
+          <div class="dock-heading">
+            <span>Loss History (J vs. Click)</span>
+            <span id="convergenceBadge" class="convergence-badge">Exploring</span>
+          </div>
+          <div class="sparkline-wrap" title="Click along history curve to inspect any past step">
+            <canvas id="sparklineCanvas"></canvas>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ===================================================================
+         TAB 2: NEURAL NETWORKS & BACKPROPAGATION VISUAL LAB
+         =================================================================== -->
+    <div id="nnMainView" class="tab-panel-stack tab-view-hidden">
+      <main class="stage-grid">
+        <!-- Left Stack: (1) Curve Decomposition & Data Fit + (2) Live Interactive Architecture Graph -->
+        <div class="nn-left-stack">
+          <section class="canvas-card" style="flex: 1.15;">
+            <div class="canvas-topbar">
+              <div class="equation-readout">
+                <span id="nnSsrReadout">SSR = <span class="val-b">0.000</span></span>
+                <span style="color: rgba(148,163,184,0.35)">|</span>
+                <span id="nnPredReadout">Dose 0.50 → ŷ = <span class="val-r2">1.00</span></span>
+              </div>
+              <div class="layer-toggles">
+                <button id="nnToggleBlue" class="chip-toggle" title="Show Top Hidden Node Blue Curve">Blue Node</button>
+                <button id="nnToggleOrange" class="chip-toggle" title="Show Bottom Hidden Node Orange Curve">Orange Node</button>
+                <button id="nnToggleGreen" class="chip-toggle on" title="Show Combined Green Squiggle Output">Green Squiggle</button>
+                <button id="nnToggleResiduals" class="chip-toggle" title="Show Squared Residuals (SSR)">SSR Errors</button>
+                <button id="nnToggleEditData" class="chip-toggle" title="Add, Drag, or Delete Dose Points">Edit Data</button>
+              </div>
+            </div>
+            <div class="nn-plot-viewport">
+              <canvas id="nnPlotCanvas"></canvas>
+              <div id="nnPointToolbar" class="point-edit-toolbar hidden">
+                <span style="font-size: 11px; color: var(--text-muted); padding: 0 4px;">Points:</span>
+                <button id="nnToolDrag" class="chip-toggle on">Drag</button>
+                <button id="nnToolAdd" class="chip-toggle">+ Add</button>
+                <button id="nnToolDel" class="chip-toggle">− Delete</button>
+                <button id="nnBtnResetData" class="btn-ghost-sm">Reset</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="canvas-card" style="flex: 0.95;">
+            <div class="canvas-topbar">
+              <span style="font-size: 12px; font-weight: 600; color: #e2e8f0;">
+                Live 1–2–1 Architecture · Signal &amp; Backprop Flow
+              </span>
+              <div style="display: flex; align-items: center; gap: 8px; min-width: 210px;">
+                <span style="font-size: 11.5px; font-family: var(--font-mono); color: #bae6fd;">Scrub Dose x:</span>
+                <input id="nnDoseSliderTop" type="range" min="0" max="1" step="0.01" value="0.50" style="width: 95px;" />
+                <span id="nnDoseReadoutTop" style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #ffffff;">0.50</span>
+              </div>
+            </div>
+            <div class="nn-arch-viewport">
+              <canvas id="nnGraphCanvas"></canvas>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Stack: 8-Chapter Storyboard + SSR Loss Parabola / 3D Surface -->
+        <aside class="right-column">
+          <section class="story-card" aria-live="polite">
+            <div class="story-header-row">
+              <span id="nnStoryKicker" class="story-kicker">NN CHAPTER 01 · THE PROBLEM</span>
+              <div class="chapter-step-btns">
+                <button id="nnBtnPrevChapter" class="btn-chapter-nav">← Prev</button>
+                <button id="nnBtnNextChapter" class="btn-chapter-nav primary">Next Concept →</button>
+              </div>
+            </div>
+
+            <h2 id="nnStoryTitle" class="story-title">When Straight Lines &amp; S-Curves Fail</h2>
+            <p id="nnStoryBody" class="story-body"></p>
+            <div id="nnManimCallout" class="manim-callout"></div>
+          </section>
+
+          <section id="nnLossCard" class="landscape-card" aria-label="SSR Loss Landscape">
+            <div class="canvas-topbar">
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="font-size: 12px; font-weight: 600; color: #f9a8d4;">Backprop Loss Landscape</span>
+                <select id="nnLossParamSelect" class="select-control" style="padding: 3px 7px; font-size: 11px;">
+                  <option value="b3">vs. Final Bias b₃</option>
+                  <option value="w3">vs. Top Out w₃</option>
+                  <option value="w4">vs. Bot Out w₄</option>
+                  <option value="w1">vs. Top Weight w₁</option>
+                  <option value="b1">vs. Top Bias b₁</option>
+                  <option value="w2">vs. Bot Weight w₂</option>
+                  <option value="b2">vs. Bot Bias b₂</option>
+                </select>
+              </div>
+              <div class="layer-toggles">
+                <button id="nnLossView1D" class="chip-toggle on">1D Pink SSR + Tangent</button>
+                <button id="nnLossView3D" class="chip-toggle">3D Surface (w₃, b₃)</button>
+              </div>
+            </div>
+            <div class="landscape-viewport">
+              <canvas id="nnLossCanvas"></canvas>
+            </div>
+          </section>
+        </aside>
+      </main>
+
+      <!-- Neural Network Backpropagation & Parameter Control Dock -->
+      <footer class="control-dock">
+        <div class="dock-section">
+          <div class="dock-heading">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span>Backpropagation</span>
+              <button id="nnModeB3" class="chip-toggle on" style="padding: 2px 7px; font-size: 10.5px;" title="Optimize Final Bias b₃ step-by-step (Book Walkthrough)">Final Bias b₃</button>
+              <button id="nnModeAll7" class="chip-toggle" style="padding: 2px 7px; font-size: 10.5px;" title="Optimize ALL 7 Weights &amp; Biases simultaneously!">All 7 Params</button>
+            </div>
+            <span id="nnStepBadge" class="convergence-badge">Step 0</span>
+          </div>
+
+          <div class="gd-button-row">
+            <button id="nnBtnStepOnce" class="btn-step-hero" style="background: linear-gradient(135deg, #10b981, #059669); border-color: rgba(52,211,153,0.7); box-shadow: 0 0 20px rgba(16,185,129,0.28); color: #04130d;">
+              <span>⚡ Step (+1)</span>
+            </button>
+            <button id="nnBtnStepFive" class="btn-secondary" style="padding: 9px 10px; white-space: nowrap;">+5</button>
+            <button id="nnBtnAutoPlay" class="btn-secondary" style="padding: 9px 10px; white-space: nowrap;">▶ Auto</button>
+            <button id="nnBtnResetParams" class="btn-ghost-sm" style="white-space: nowrap;">Reset</button>
+            <button id="nnBtnOptimalParams" class="btn-ghost-sm highlight" style="white-space: nowrap;">Optimal ★</button>
+          </div>
+
+          <div id="nnStepArithmeticBox" class="step-Inspector-line">
+            <span>Click <strong>Step Backprop (+1)</strong> to propagate Chain Rule derivatives backward!</span>
+          </div>
+        </div>
+
+        <div class="dock-section">
+          <div class="dock-heading">
+            <span>Inspect &amp; Tune Any Parameter</span>
+            <div id="nnParamChips" class="lr-presets-row"></div>
+          </div>
+
+          <div class="sliders-grid">
+            <div class="slider-row">
+              <label for="nnSliderActiveParam" id="nnActiveParamLabel" class="slider-label" style="color: #f472b6;">
+                Final Bias b₃
+              </label>
+              <input id="nnSliderActiveParam" type="range" min="-2.0" max="1.5" step="0.01" value="-0.58" />
+              <span id="nnReadoutActiveParam" class="slider-readout">-0.58 (∂: 0.00)</span>
+            </div>
+
+            <div class="slider-row">
+              <label for="nnSliderLR" class="slider-label">
+                <span class="dot-swatch" style="background: var(--accent-gold);"></span>
+                <span>Learn Rate α</span>
+              </label>
+              <input id="nnSliderLR" type="range" min="0.02" max="0.36" step="0.01" value="0.10" />
+              <span id="nnReadoutLR" class="slider-readout">α = 0.10</span>
+            </div>
+
+            <div class="lr-presets-row" style="justify-content: flex-end;">
+              <span style="font-size: 11px; color: var(--text-muted); margin-right: auto;">LR Presets:</span>
+              <button id="nnLrSlow" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Slow (0.04)</button>
+              <button id="nnLrBook" class="btn-ghost-sm highlight" style="padding: 2px 7px; font-size: 10.5px;">Book (0.10)</button>
+              <button id="nnLrOvershoot" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Zig-Zag (0.28)</button>
+              <button id="nnLrDiverge" class="btn-ghost-sm" style="padding: 2px 7px; font-size: 10.5px;">Diverge (0.35)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dock-section">
+          <div class="dock-heading">
+            <span>SSR History (Click to Rewind)</span>
+            <span id="nnConvergenceBadge" class="convergence-badge">SSR = 0.000</span>
+          </div>
+          <div class="sparkline-wrap">
+            <canvas id="nnSparklineCanvas"></canvas>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
